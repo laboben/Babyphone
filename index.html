@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#232a4a">
+<title>Babyphone de voyage</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#232a4a; --surface:#2f3763; --surface2:#3a4378; --text:#f1ecf7; --muted:#b3b0cf;
+  --accent:#f2b8a2; --accent-ink:#3b1f17; --ok:#a6dcc4; --bad:#ff9b9b; --wait:#e8d9a0;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,sans-serif;
+  font-size:17px; line-height:1.45; transition:background .4s;
+  padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0);
+}
+body.alerting{background:#4d2440}
+main{max-width:480px; margin:0 auto; padding:24px 20px 40px}
+.screen[hidden]{display:none}
+h1{font-size:2rem; line-height:1.15; margin:8px 0 10px; letter-spacing:-.01em}
+h2{font-size:1.35rem; margin:4px 0 14px}
+p{margin:0 0 14px}
+.lead,.muted{color:var(--muted)}
+.small{font-size:.9rem}
+button,select,input{font:inherit}
+button{cursor:pointer; border:0; border-radius:16px; color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
+.big{display:block; width:100%; text-align:left; padding:20px; margin:0 0 14px; border-radius:22px}
+.big strong{display:block; font-size:1.25rem}
+.big span{display:block; opacity:.8; margin-top:2px}
+.big.baby{background:var(--accent); color:var(--accent-ink)}
+.big.parent{background:var(--surface); border:2px solid var(--surface2)}
+.btn{display:block; width:100%; padding:16px; background:var(--accent); color:var(--accent-ink); font-weight:700; margin-top:8px}
+.btn.ghost{background:var(--surface); color:var(--text); font-weight:600}
+.btn.danger{background:transparent; border:2px solid var(--surface2); color:var(--muted); font-weight:600}
+.link{background:none; color:var(--muted); padding:8px 0; text-decoration:underline; margin-bottom:10px}
+.card{background:var(--surface); border-radius:20px; padding:16px; margin:0 0 14px}
+label.row{display:flex; align-items:center; gap:12px; padding:8px 0}
+label.row input[type=checkbox]{width:22px; height:22px; accent-color:var(--accent)}
+select,input[type=text]{width:100%; padding:14px; border-radius:14px; border:2px solid var(--surface2); background:var(--bg); color:var(--text)}
+input[type=text]{font-size:1.6rem; letter-spacing:.3em; text-align:center; text-transform:uppercase}
+input[type=range]{width:100%; accent-color:var(--accent)}
+.code{font-size:2.6rem; font-weight:800; letter-spacing:.18em; text-align:center; margin:6px 0 2px}
+.status{display:flex; align-items:center; gap:10px; margin:0 0 14px; font-weight:600}
+.dot{width:12px; height:12px; border-radius:50%; background:var(--wait); flex:none}
+.status.ok .dot{background:var(--ok)} .status.bad .dot{background:var(--bad)}
+video{display:block; width:100%; border-radius:20px; background:#12162b; aspect-ratio:4/3; object-fit:cover}
+#preview{max-width:240px; margin:0 auto 14px; aspect-ratio:4/3}
+.meter{position:relative; height:16px; border-radius:8px; background:var(--bg); overflow:hidden; margin:6px 0 4px}
+.meter .bar{height:100%; width:0; background:var(--ok); border-radius:8px; transition:width .1s}
+.meter .mark{position:absolute; top:0; bottom:0; width:3px; background:var(--accent)}
+.alert{background:var(--bad); color:#3a0d0d; border-radius:16px; padding:14px 16px; font-weight:700; margin:0 0 14px}
+#black{position:fixed; inset:0; background:#000; z-index:50; border-radius:0}
+#black[hidden]{display:none}
+.err{color:var(--bad); min-height:1.4em}
+.warn{background:var(--surface); border-left:4px solid var(--accent); padding:12px 14px; border-radius:8px}
+@media (prefers-reduced-motion:reduce){body,.meter .bar{transition:none}}
+</style>
+</head>
+<body>
+<main>
+
+<section id="home" class="screen">
+  <h1>Babyphone de voyage</h1>
+  <p class="lead">Un téléphone reste près du lit de bébé. L’autre vous prévient dès qu’il y a du bruit.</p>
+  <button class="big baby" data-go="baby-setup"><strong>Téléphone de bébé</strong><span>Reste dans la chambre, branché</span></button>
+  <button class="big parent" data-go="parent-join"><strong>Téléphone des parents</strong><span>Écoute, regarde et reçoit les alertes</span></button>
+  <button class="btn ghost" id="install" hidden>Installer l’app sur ce téléphone</button>
+  <p id="cfg-warn" class="warn small" hidden>La configuration Firebase n’est pas renseignée. Ouvrez le fichier et remplacez FIREBASE_CONFIG au début du script.</p>
+</section>
+
+<section id="baby-setup" class="screen" hidden>
+  <button class="link" data-back>Retour</button>
+  <h2>Téléphone de bébé</h2>
+  <div class="card">
+    <label class="row"><input type="checkbox" id="opt-video" checked> Envoyer aussi l’image</label>
+    <label for="opt-cam" class="small muted">Caméra</label>
+    <select id="opt-cam">
+      <option value="user">Avant (selfie)</option>
+      <option value="environment">Arrière</option>
+    </select>
+  </div>
+  <p class="muted small">Posez le téléphone à côté du lit, branchez-le au chargeur et laissez cette page ouverte au premier plan.</p>
+  <button class="btn" id="baby-start">Démarrer la surveillance</button>
+  <p class="err" id="baby-err" role="alert"></p>
+</section>
+
+<section id="baby-live" class="screen" hidden>
+  <h2>Surveillance en cours</h2>
+  <div class="card">
+    <p class="muted small" style="margin:0">Code à saisir sur le téléphone des parents</p>
+    <div class="code" id="room-code">······</div>
+    <button class="btn ghost" id="share">Envoyer le lien aux parents</button>
+  </div>
+  <div class="status" id="baby-status"><span class="dot"></span><span id="baby-status-text">En attente du téléphone des parents</span></div>
+  <video id="preview" muted playsinline autoplay hidden></video>
+  <p class="small muted" style="margin:0">Micro</p>
+  <div class="meter"><div class="bar" id="baby-bar"></div></div>
+  <button class="btn ghost" id="go-black">Écran noir (reste allumé)</button>
+  <button class="btn danger" id="baby-stop">Arrêter</button>
+</section>
+
+<section id="parent-join" class="screen" hidden>
+  <button class="link" data-back>Retour</button>
+  <h2>Téléphone des parents</h2>
+  <p class="muted">Saisissez le code affiché sur le téléphone de bébé.</p>
+  <input type="text" id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123" aria-label="Code">
+  <button class="btn" id="join">Se connecter</button>
+  <p class="err" id="join-err" role="alert"></p>
+</section>
+
+<section id="parent-live" class="screen" hidden>
+  <div class="status" id="p-status"><span class="dot"></span><span id="p-status-text">Connexion…</span></div>
+  <div class="alert" id="alert" hidden>Bruit détecté</div>
+  <video id="remote" playsinline autoplay></video>
+  <div class="card" style="margin-top:14px">
+    <div class="small muted">Niveau sonore · dernier bruit : <span id="last">aucun</span></div>
+    <div class="meter"><div class="bar" id="p-bar"></div><div class="mark" id="mark"></div></div>
+    <label class="small muted" for="sens" style="display:block; margin-top:12px">Sensibilité</label>
+    <input type="range" id="sens" min="1" max="100" value="70">
+    <label class="row"><input type="checkbox" id="opt-listen" checked> Écouter en direct</label>
+    <label class="row"><input type="checkbox" id="opt-beep" checked> Bip et vibration en cas de bruit</label>
+  </div>
+  <button class="btn danger" id="p-stop">Arrêter</button>
+</section>
+
+</main>
+<div id="black" hidden role="button" aria-label="Quitter l’écran noir"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, set, get, push, onValue, onChildAdded, remove, onDisconnect }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+// 1. Collez ici la configuration de votre projet Firebase (Realtime Database activée).
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyC3yuGozJiM7ZRmNsXi2Bsny2bWXelZUfw",
+  authDomain: "babyphone-8e411.firebaseapp.com",
+  databaseURL: "https://babyphone-8e411-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "babyphone-8e411",
+  appId: "1:839343338410:web:c05557596a3ab728bef1d3"
+};
+
+// 2. Serveurs WebRTC. Les STUN suffisent souvent ; ajoutez un serveur TURN si la connexion
+//    échoue entre deux réseaux différents (4G / Wi-Fi d’hôtel).
+const ICE = [
+  { urls: "stun:stun.l.google.com:19302" },
+  { urls: "stun:stun1.l.google.com:19302" }
+  // , { urls: "turn:VOTRE_SERVEUR:443", username: "...", credential: "..." }
+];
+
+const $ = id => document.getElementById(id);
+const screens = [...document.querySelectorAll(".screen")];
+const show = id => screens.forEach(s => s.hidden = s.id !== id);
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => show(b.dataset.go));
+document.querySelectorAll("[data-back]").forEach(b => b.onclick = () => show("home"));
+
+const configured = FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith("COLLER");
+let db;
+if (configured) db = getDatabase(initializeApp(FIREBASE_CONFIG));
+else $("cfg-warn").hidden = false;
+
+const rand = (n, a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789") =>
+  Array.from(crypto.getRandomValues(new Uint8Array(n)), v => a[v % a.length]).join("");
+
+/* ---------- Utilitaires ---------- */
+let wakeLock = null, keepAwakeOn = false;
+async function keepAwake() {
+  keepAwakeOn = true;
+  try { wakeLock = await navigator.wakeLock.request("screen"); } catch {}
+}
+function releaseAwake() { keepAwakeOn = false; try { wakeLock && wakeLock.release(); } catch {} }
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && keepAwakeOn) keepAwake();
+});
+
+let actx;
+function ensureAudio() {
+  actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+  if (actx.state === "suspended") actx.resume();
+}
+function meter(stream, cb) {
+  ensureAudio();
+  const src = actx.createMediaStreamSource(stream);
+  const an = actx.createAnalyser(); an.fftSize = 1024; src.connect(an);
+  const buf = new Uint8Array(an.fftSize);
+  const t = setInterval(() => {
+    an.getByteTimeDomainData(buf);
+    let s = 0; for (const v of buf) { const x = (v - 128) / 128; s += x * x; }
+    cb(Math.sqrt(s / buf.length));
+  }, 100);
+  return () => { clearInterval(t); try { src.disconnect(); } catch {} };
+}
+const lvl = rms => Math.min(100, rms * 600) + "%";
+
+function addIce(pc, c) {
+  if (pc.remoteDescription) pc.addIceCandidate(c).catch(() => {});
+  else (pc._q = pc._q || []).push(c);
+}
+async function flushIce(pc) {
+  for (const c of pc._q || []) await pc.addIceCandidate(c).catch(() => {});
+  pc._q = [];
+}
+function setStatus(boxId, textId, text, kind) {
+  $(boxId).className = "status " + (kind || "");
+  $(textId).textContent = text;
+}
+
+/* ---------- Côté bébé ---------- */
+let stream, code, roomRef, bPc = null, bSid = null, bUnsubs = [], stopMeterB;
+
+$("baby-start").onclick = async () => {
+  $("baby-err").textContent = "";
+  if (!configured) { $("baby-err").textContent = "Configuration Firebase manquante."; return; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true },
+      video: $("opt-video").checked
+        ? { facingMode: $("opt-cam").value, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 15 } }
+        : false
+    });
+  } catch {
+    $("baby-err").textContent = "Micro ou caméra refusés. Autorisez l’accès dans le navigateur.";
+    return;
+  }
+  try {
+    for (let i = 0; i < 5; i++) {
+      code = rand(6);
+      if (!(await get(ref(db, "babyphone/" + code + "/created"))).exists()) break;
+    }
+    roomRef = ref(db, "babyphone/" + code);
+    onValue(ref(db, ".info/connected"), s => {
+      if (s.val()) {
+        onDisconnect(roomRef).remove();
+        set(ref(db, "babyphone/" + code + "/created"), Date.now());
+      }
+    });
+    onValue(ref(db, "babyphone/" + code + "/parent"), s => {
+      const sid = s.val();
+      if (sid && sid !== bSid) connectParent(sid);
+    });
+  } catch {
+    $("baby-err").textContent = "Impossible de joindre Firebase. Vérifiez la connexion et les règles de la base.";
+    return;
+  }
+  $("room-code").textContent = code;
+  if (stream.getVideoTracks().length) { $("preview").srcObject = stream; $("preview").hidden = false; }
+  stopMeterB = meter(new MediaStream(stream.getAudioTracks()), r => $("baby-bar").style.width = lvl(r));
+  keepAwake();
+  show("baby-live");
+};
+
+function closeBabyPc() {
+  bUnsubs.forEach(u => u()); bUnsubs = [];
+  if (bPc) { const p = bPc; bPc = null; p.close(); }
+}
+
+async function connectParent(sid) {
+  closeBabyPc();
+  bSid = sid;
+  const pc = new RTCPeerConnection({ iceServers: ICE });
+  bPc = pc;
+  stream.getTracks().forEach(t => pc.addTrack(t, stream));
+  const base = `babyphone/${code}/s/${sid}`;
+  pc.onicecandidate = e => e.candidate && push(ref(db, base + "/babyIce"), e.candidate.toJSON());
+  pc.onconnectionstatechange = () => {
+    if (bPc !== pc) return;
+    const st = pc.connectionState;
+    if (st === "connected") setStatus("baby-status", "baby-status-text", "Parent connecté", "ok");
+    else if (st === "connecting") setStatus("baby-status", "baby-status-text", "Connexion au parent…", "");
+    else if (st === "disconnected" || st === "failed") setStatus("baby-status", "baby-status-text", "Parent déconnecté, en attente…", "bad");
+  };
+  bUnsubs.push(onValue(ref(db, base + "/answer"), async s => {
+    const a = s.val();
+    if (!a || pc.remoteDescription || bPc !== pc) return;
+    await pc.setRemoteDescription(a); await flushIce(pc);
+  }));
+  bUnsubs.push(onChildAdded(ref(db, base + "/parentIce"), s => addIce(pc, s.val())));
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  await set(ref(db, base + "/offer"), { type: offer.type, sdp: offer.sdp });
+}
+
+$("share").onclick = async () => {
+  const url = location.origin + location.pathname + "#" + code;
+  const text = "Babyphone de voyage. Code : " + code;
+  if (navigator.share) { try { await navigator.share({ title: "Babyphone", text, url }); return; } catch {} }
+  try { await navigator.clipboard.writeText(url); $("share").textContent = "Lien copié"; } catch { $("share").textContent = url; }
+};
+$("go-black").onclick = () => { $("black").hidden = false; };
+$("black").onclick = () => { $("black").hidden = true; };
+$("baby-stop").onclick = async () => {
+  closeBabyPc(); stopMeterB && stopMeterB();
+  stream && stream.getTracks().forEach(t => t.stop());
+  releaseAwake();
+  try { await remove(roomRef); } catch {}
+  location.hash = ""; location.reload();
+};
+
+/* ---------- Côté parents ---------- */
+let pCode, pPc = null, pSid, pUnsubs = [], stopMeterP, retryTimer, wantParent = false;
+let loudSince = 0, alertUntil = 0, lastBeep = 0;
+const thr = () => 0.005 + 0.12 * (1 - $("sens").value / 100);
+const placeMark = () => $("mark").style.left = lvl(thr());
+$("sens").oninput = placeMark; placeMark();
+
+function beep() {
+  ensureAudio();
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.frequency.value = 880; g.gain.value = 0.25;
+  o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.4);
+}
+function onLevel(rms) {
+  $("p-bar").style.width = lvl(rms);
+  const now = Date.now();
+  if (rms > thr()) {
+    if (!loudSince) loudSince = now;
+    if (now - loudSince > 1200) {
+      if (now >= alertUntil) {
+        $("last").textContent = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+        if ($("opt-beep").checked && navigator.vibrate) navigator.vibrate([300, 150, 300]);
+      }
+      alertUntil = now + 8000;
+    }
+  } else loudSince = 0;
+  const on = now < alertUntil;
+  $("alert").hidden = !on;
+  document.body.classList.toggle("alerting", on);
+  if (on && $("opt-beep").checked && now - lastBeep > 2500) { beep(); lastBeep = now; }
+}
+$("opt-listen").onchange = () => $("remote").muted = !$("opt-listen").checked;
+$("remote").onclick = () => $("remote").play().catch(() => {});
+
+function cleanupParent(removeData) {
+  pUnsubs.forEach(u => u()); pUnsubs = [];
+  stopMeterP && stopMeterP(); stopMeterP = null;
+  if (pPc) { const p = pPc; pPc = null; p.close(); }
+  if (removeData && pCode && pSid) remove(ref(db, `babyphone/${pCode}/s/${pSid}`)).catch(() => {});
+}
+
+async function parentConnect(first) {
+  cleanupParent(true);
+  setStatus("p-status", "p-status-text", "Connexion…", "");
+  let exists = false;
+  try { exists = (await get(ref(db, `babyphone/${pCode}/created`))).exists(); } catch {}
+  if (!wantParent) return false;
+  if (!exists) {
+    if (first) { $("join-err").textContent = "Code introuvable. Vérifiez-le sur le téléphone de bébé."; wantParent = false; return false; }
+    setStatus("p-status", "p-status-text", "Téléphone de bébé introuvable, nouvel essai…", "bad");
+    retryTimer = setTimeout(() => parentConnect(false), 4000);
+    return false;
+  }
+  const pc = new RTCPeerConnection({ iceServers: ICE });
+  pPc = pc; pSid = rand(10, "abcdefghijklmnopqrstuvwxyz0123456789");
+  const base = `babyphone/${pCode}/s/${pSid}`;
+  pc.ontrack = e => {
+    $("remote").srcObject = e.streams[0];
+    $("remote").muted = !$("opt-listen").checked;
+    $("remote").play().catch(() => {});
+    if (e.track.kind === "audio") {
+      stopMeterP && stopMeterP();
+      stopMeterP = meter(new MediaStream([e.track]), onLevel);
+    }
+  };
+  pc.onicecandidate = e => e.candidate && push(ref(db, base + "/parentIce"), e.candidate.toJSON());
+  pc.onconnectionstatechange = () => {
+    if (pPc !== pc) return;
+    const st = pc.connectionState;
+    if (st === "connected") { clearTimeout(retryTimer); setStatus("p-status", "p-status-text", "Connecté à bébé", "ok"); }
+    else if (st === "connecting") setStatus("p-status", "p-status-text", "Connexion…", "");
+    else if (st === "disconnected" || st === "failed") {
+      setStatus("p-status", "p-status-text", "Connexion perdue, reconnexion…", "bad");
+      clearTimeout(retryTimer);
+      retryTimer = setTimeout(() => { if (wantParent && pPc === pc) parentConnect(false); }, st === "failed" ? 1000 : 5000);
+    }
+  };
+  pUnsubs.push(onValue(ref(db, base + "/offer"), async s => {
+    const o = s.val();
+    if (!o || pc.remoteDescription || pPc !== pc) return;
+    await pc.setRemoteDescription(o); await flushIce(pc);
+    const ans = await pc.createAnswer();
+    await pc.setLocalDescription(ans);
+    await set(ref(db, base + "/answer"), { type: ans.type, sdp: ans.sdp });
+  }));
+  pUnsubs.push(onChildAdded(ref(db, base + "/babyIce"), s => addIce(pc, s.val())));
+  await set(ref(db, `babyphone/${pCode}/parent`), pSid);
+  return true;
+}
+
+$("join").onclick = async () => {
+  $("join-err").textContent = "";
+  if (!configured) { $("join-err").textContent = "Configuration Firebase manquante."; return; }
+  pCode = $("code").value.trim().toUpperCase();
+  if (pCode.length !== 6) { $("join-err").textContent = "Le code contient 6 caractères."; return; }
+  ensureAudio();
+  wantParent = true;
+  keepAwake();
+  if (await parentConnect(true)) show("parent-live");
+  else if (!wantParent) releaseAwake();
+};
+$("p-stop").onclick = () => {
+  wantParent = false; clearTimeout(retryTimer); cleanupParent(true); releaseAwake();
+  location.hash = ""; location.reload();
+};
+
+/* ---------- Installation (PWA) ---------- */
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+let installEvt = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("install").hidden = false; });
+$("install").onclick = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $("install").hidden = true; };
+window.addEventListener("appinstalled", () => { $("install").hidden = true; });
+
+if (location.hash.length > 1) {
+  $("code").value = location.hash.slice(1, 7).toUpperCase();
+  show("parent-join");
+}
+</script>
+</body>
+</html>
