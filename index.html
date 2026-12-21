@@ -123,7 +123,13 @@ input[type=text]{
 .placeholder .ic{width:44px; height:44px}
 .stage.has-video .placeholder{display:none}
 .stage .fs{position:absolute; right:12px; bottom:12px; background:rgba(18,22,43,.7); border-color:transparent}
-.alert{position:absolute; left:12px; right:12px; top:12px; display:flex; align-items:center; gap:10px; padding:12px 16px; border-radius:16px; background:var(--bad); color:#3a0d0d; font-weight:800}
+.banners{position:absolute; left:12px; right:12px; top:12px; z-index:2; display:flex; flex-direction:column; gap:8px}
+.alert{display:flex; align-items:center; gap:10px; padding:12px 16px; border-radius:16px; background:var(--bad); color:#3a0d0d; font-weight:800}
+.alert.sys{background:var(--wait); color:#2b2205}
+.kv{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 0; border-bottom:1px solid var(--line)}
+.kv:last-child{border-bottom:0; padding-bottom:0}
+.kv .v{font-weight:800; text-align:right}
+.kv .v.ok{color:var(--ok)} .kv .v.bad{color:var(--bad)} .kv .v.wait{color:var(--wait)}
 .spark{display:block; width:100%; height:104px}
 .row-between{display:flex; justify-content:space-between; gap:12px; align-items:baseline}
 .side{display:flex; flex-direction:column; gap:16px}
@@ -268,7 +274,10 @@ input[type=text]{
     <div class="stage" id="stage">
       <video id="remote" playsinline autoplay></video>
       <div class="placeholder"><svg class="ic"><use href="#i-moon"/></svg><span>Son seul, pas d’image</span></div>
-      <div class="alert" id="alert" hidden><svg class="ic"><use href="#i-bell"/></svg>Bruit détecté</div>
+      <div class="banners">
+        <div class="alert" id="alert" hidden><svg class="ic"><use href="#i-bell"/></svg>Bruit détecté</div>
+        <div class="alert sys" id="sysalert" role="alert" hidden><svg class="ic"><use href="#i-bell"/></svg><span id="sysalert-text"></span></div>
+      </div>
       <button class="icon-btn fs" id="fs" aria-label="Plein écran"><svg class="ic"><use href="#i-expand"/></svg></button>
     </div>
     <div class="side">
@@ -278,12 +287,20 @@ input[type=text]{
         <p class="muted small">Dernier bruit : <strong id="last" style="color:var(--text)">aucun</strong></p>
       </div>
       <div class="card">
+        <h3>Téléphone de bébé</h3>
+        <div class="kv"><span>Connexion</span><b class="v" id="h-conn">…</b></div>
+        <div class="kv"><span>Liaison</span><b class="v" id="h-route">—</b></div>
+        <div class="kv"><span>Batterie</span><b class="v" id="h-batt">inconnue</b></div>
+        <div class="kv"><span>Dernier signe de vie</span><b class="v" id="h-beat">—</b></div>
+      </div>
+      <div class="card">
         <div>
           <div class="row-between"><span>Sensibilité</span><span class="muted small" id="sens-val"></span></div>
           <input type="range" id="sens" min="1" max="100" value="70" aria-label="Sensibilité">
         </div>
         <label class="switch-row"><span>Écouter en direct</span><input type="checkbox" role="switch" id="opt-listen" checked><span class="switch"></span></label>
-        <label class="switch-row"><span>Bip et vibration</span><input type="checkbox" role="switch" id="opt-beep" checked><span class="switch"></span></label>
+        <label class="switch-row"><span>Bip et vibration en cas de bruit</span><input type="checkbox" role="switch" id="opt-beep" checked><span class="switch"></span></label>
+        <label class="switch-row"><span>Alerter si bébé se déconnecte ou si sa batterie est faible</span><input type="checkbox" role="switch" id="opt-sys" checked><span class="switch"></span></label>
       </div>
     </div>
   </div>
@@ -323,6 +340,31 @@ const ICE = [
   // , { urls: "turn:VOTRE_SERVEUR:443", username: "...", credential: "..." }
 ];
 
+// Serveur TURN (relais), utile quand les deux téléphones sont sur des réseaux différents.
+// Option A (recommandée) : compte Metered gratuit. Renseignez le nom de votre app et la clé API
+//   de l’identifiant TURN créé dans leur tableau de bord (la clé API peut figurer côté navigateur).
+// Option B : collez vos propres serveurs dans "servers", par exemple
+//   { urls: "turn:serveur:443", username: "...", credential: "..." }
+const TURN = {
+  metered: { app: "babyphone-nomade", apiKey: "096d933afc8f22d8aae4cc4e22995a4db2cf" },   // ex. app: "monapp" pour monapp.metered.live
+  servers: []
+};
+let iceCache = null, iceAt = 0;
+async function getIce() {
+  if (iceCache && Date.now() - iceAt < 20 * 60 * 1000) return iceCache;
+  let list = [...ICE, ...TURN.servers];
+  if (TURN.metered.app && TURN.metered.apiKey) {
+    try {
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 4000);
+      const r = await fetch(`https://${TURN.metered.app}.metered.live/api/v1/turn/credentials?apiKey=${encodeURIComponent(TURN.metered.apiKey)}`, { signal: ctl.signal });
+      clearTimeout(t);
+      if (r.ok) list = list.concat(await r.json());
+    } catch {}
+  }
+  iceCache = list; iceAt = Date.now();
+  return list;
+}
+
 const $ = id => document.getElementById(id);
 const screens = [...document.querySelectorAll(".screen")];
 const show = id => { screens.forEach(s => s.hidden = s.id !== id); window.scrollTo(0, 0); };
@@ -346,6 +388,7 @@ $("opt-video").checked = store.get("video", true);
 $("sens").value = store.get("sens", 70);
 $("opt-listen").checked = store.get("listen", true);
 $("opt-beep").checked = store.get("beep", true);
+$("opt-sys").checked = store.get("sys", true);
 const camSaved = store.get("cam", "user");
 document.querySelectorAll("input[name=cam]").forEach(r => { r.checked = r.value === camSaved; r.onchange = () => store.set("cam", r.value); });
 const syncCamSeg = () => $("cam-seg").classList.toggle("off", !$("opt-video").checked);
@@ -457,8 +500,30 @@ $("baby-start").onclick = async () => {
   if (stream.getVideoTracks().length) { $("preview").srcObject = stream; $("preview").hidden = false; }
   stopMeterB = meter(new MediaStream(stream.getAudioTracks()), r => $("baby-bar").style.width = lvl(r));
   keepAwake();
+  startHeartbeat();
   show("baby-live");
 };
+
+/* Signes de vie (batterie, battement) envoyés aux parents toutes les 10 s */
+let hbTimer = null, beatN = 0;
+async function sendStatus() {
+  const d = { beat: ++beatN, t: Date.now() };
+  try { const b = await navigator.getBattery(); d.level = Math.round(b.level * 100); d.charging = b.charging; } catch {}
+  set(ref(db, `babyphone/${code}/status`), d).catch(() => {});
+}
+function startHeartbeat() { clearInterval(hbTimer); sendStatus(); hbTimer = setInterval(sendStatus, 10000); }
+
+/* Limite le débit de l'image pour économiser données et relais */
+function limitVideo(pc) {
+  const sender = pc.getSenders().find(x => x.track && x.track.kind === "video");
+  if (!sender) return;
+  try {
+    const p = sender.getParameters();
+    if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+    p.encodings[0].maxBitrate = 300000;
+    sender.setParameters(p).catch(() => {});
+  } catch {}
+}
 
 function closeBabyPc() {
   bUnsubs.forEach(u => u()); bUnsubs = [];
@@ -468,9 +533,12 @@ function closeBabyPc() {
 async function connectParent(sid) {
   closeBabyPc();
   bSid = sid;
-  const pc = new RTCPeerConnection({ iceServers: ICE });
+  const ice = await getIce();
+  if (bSid !== sid) return;
+  const pc = new RTCPeerConnection({ iceServers: ice });
   bPc = pc;
   stream.getTracks().forEach(t => pc.addTrack(t, stream));
+  limitVideo(pc);
   const base = `babyphone/${code}/s/${sid}`;
   pc.onicecandidate = e => e.candidate && push(ref(db, base + "/babyIce"), e.candidate.toJSON());
   pc.onconnectionstatechange = () => {
@@ -499,7 +567,7 @@ $("share").onclick = async () => {
 $("go-black").onclick = () => { $("black").hidden = false; };
 $("black").onclick = () => { $("black").hidden = true; };
 $("baby-stop").onclick = async () => {
-  closeBabyPc(); stopMeterB && stopMeterB();
+  clearInterval(hbTimer); closeBabyPc(); stopMeterB && stopMeterB();
   stream && stream.getTracks().forEach(t => t.stop());
   releaseAwake();
   try { await remove(roomRef); } catch {}
@@ -588,6 +656,7 @@ $("sens").oninput = () => { store.set("sens", +$("sens").value); $("sens-val").t
 $("sens-val").textContent = sensLabel();
 $("opt-listen").onchange = () => { store.set("listen", $("opt-listen").checked); $("remote").muted = !$("opt-listen").checked; };
 $("opt-beep").onchange = () => store.set("beep", $("opt-beep").checked);
+$("opt-sys").onchange = () => store.set("sys", $("opt-sys").checked);
 $("remote").onclick = () => $("remote").play().catch(() => {});
 $("fs").onclick = () => {
   const s = $("stage");
@@ -647,6 +716,83 @@ function onLevel(rms) {
   if (on && $("opt-beep").checked && now - lastBeep > 2500) { beep(); lastBeep = now; }
 }
 
+/* Surveillance de la liaison : connexion, son reçu, signes de vie, batterie */
+let lastBeat = -1, lastBeatAt = 0, batt = null, route = "—";
+let connLostSince = 0, audioPrev = -1, audioStallSince = 0, lastWarn = 0, prevKey = "", wdBusy = false;
+
+function warnBeep() {
+  ensureAudio();
+  const t = actx.currentTime;
+  [660, 440, 660, 440].forEach((f, i) => {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.frequency.value = f; g.gain.value = 0.3;
+    o.connect(g); g.connect(actx.destination); o.start(t + i * 0.25); o.stop(t + i * 0.25 + 0.2);
+  });
+}
+function setKv(id, text, kind) { const e = $(id); e.textContent = text; e.className = "v " + (kind || ""); }
+function renderHealth(st) {
+  st = st || (pPc ? pPc.connectionState : "none");
+  setKv("h-conn", st === "connected" ? "connectée" : st === "connecting" || st === "new" ? "en cours…" : "interrompue",
+        st === "connected" ? "ok" : st === "connecting" || st === "new" ? "wait" : "bad");
+  setKv("h-route", st === "connected" ? route : "—", route === "via relais" ? "wait" : "");
+  if (batt && batt.level != null) {
+    setKv("h-batt", batt.level + " %" + (batt.charging ? " · en charge" : ""), batt.charging ? "ok" : batt.level <= 20 ? "bad" : "");
+  } else setKv("h-batt", "inconnue", "");
+  if (lastBeatAt) {
+    const age = Math.round((Date.now() - lastBeatAt) / 1000);
+    setKv("h-beat", age < 90 ? `il y a ${age} s` : `il y a ${Math.round(age / 60)} min`, age > 60 ? "bad" : age > 30 ? "wait" : "ok");
+  } else setKv("h-beat", "—", "");
+}
+function handleProblems(list, st) {
+  list.sort((a, b) => b.sev - a.sev);
+  const key = list.map(p => p.k).join(",");
+  const on = list.length > 0 && $("opt-sys").checked;
+  $("sysalert").hidden = !on;
+  if (on) $("sysalert-text").textContent = list[0].t + (list.length > 1 ? ` (+${list.length - 1})` : "");
+  if (key !== prevKey) { lastWarn = 0; prevKey = key; }
+  const now = Date.now();
+  if (on && now - lastWarn > (list[0].sev > 1 ? 6000 : 30000)) {
+    warnBeep();
+    if (navigator.vibrate) navigator.vibrate([500, 200, 500, 200, 500]);
+    lastWarn = now;
+  }
+  renderHealth(st);
+}
+async function watchdog() {
+  if (!wantParent || wdBusy) return;
+  wdBusy = true;
+  try {
+    const now = Date.now(), list = [], pc = pPc;
+    const st = pc ? pc.connectionState : "none";
+    if (st === "connected") {
+      connLostSince = 0;
+      try {
+        const rep = await pc.getStats();
+        let pk = 0, pair = null;
+        rep.forEach(r => {
+          if (r.type === "inbound-rtp" && r.kind === "audio") pk += r.packetsReceived || 0;
+          if (r.type === "candidate-pair" && r.nominated && r.state === "succeeded") pair = r;
+        });
+        if (pk !== audioPrev) { audioPrev = pk; audioStallSince = 0; } else if (!audioStallSince) audioStallSince = now;
+        if (pair) {
+          const lc = rep.get(pair.localCandidateId), rc = rep.get(pair.remoteCandidateId);
+          route = (lc && lc.candidateType === "relay") || (rc && rc.candidateType === "relay") ? "via relais" : "directe";
+        }
+      } catch {}
+      if (audioStallSince && now - audioStallSince > 10000)
+        list.push({ k: "audio", sev: 2, t: "Plus de son reçu du téléphone de bébé" });
+    } else {
+      if (!connLostSince) connLostSince = now;
+      if (now - connLostSince > 15000) list.push({ k: "conn", sev: 2, t: "Connexion perdue avec le téléphone de bébé" });
+    }
+    if (lastBeatAt && now - lastBeatAt > 60000) list.push({ k: "beat", sev: 2, t: "Le téléphone de bébé ne répond plus" });
+    if (batt && batt.level != null && !batt.charging && batt.level <= 20)
+      list.push({ k: "batt", sev: batt.level <= 10 ? 2 : 1, t: `Batterie de bébé faible : ${batt.level} %, pas en charge` });
+    handleProblems(list, st);
+  } finally { wdBusy = false; }
+}
+setInterval(watchdog, 2000);
+
 function cleanupParent(removeData) {
   pUnsubs.forEach(u => u()); pUnsubs = [];
   stopMeterP && stopMeterP(); stopMeterP = null;
@@ -667,7 +813,10 @@ async function parentConnect(first) {
     retryTimer = setTimeout(() => parentConnect(false), 4000);
     return false;
   }
-  const pc = new RTCPeerConnection({ iceServers: ICE });
+  const ice = await getIce();
+  if (!wantParent) return false;
+  connLostSince = 0; audioPrev = -1; audioStallSince = 0; route = "—"; lastBeat = -1; lastBeatAt = 0;
+  const pc = new RTCPeerConnection({ iceServers: ice });
   pPc = pc; pSid = rand(10, "abcdefghijklmnopqrstuvwxyz0123456789");
   const base = `babyphone/${pCode}/s/${pSid}`;
   pc.ontrack = e => {
@@ -701,6 +850,12 @@ async function parentConnect(first) {
     await set(ref(db, base + "/answer"), { type: ans.type, sdp: ans.sdp });
   }));
   pUnsubs.push(onChildAdded(ref(db, base + "/babyIce"), s => addIce(pc, s.val())));
+  pUnsubs.push(onValue(ref(db, `babyphone/${pCode}/status`), s => {
+    const v = s.val();
+    if (!v) return;
+    if (v.beat !== lastBeat) { lastBeat = v.beat; lastBeatAt = Date.now(); }
+    batt = v; renderHealth();
+  }));
   await set(ref(db, `babyphone/${pCode}/parent`), pSid);
   return true;
 }
