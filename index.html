@@ -197,6 +197,12 @@ body.has-tabbar .app{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))
 #gbanner{position:fixed; left:12px; right:12px; top:max(12px,env(safe-area-inset-top)); z-index:90; display:flex; align-items:center; gap:10px; padding:14px 16px; border-radius:18px; background:var(--bad); color:#3a0d0d; font-weight:800; text-align:left; box-shadow:0 10px 30px rgba(0,0,0,.45)}
 #gbanner.sys{background:var(--wait); color:#2b2205}
 /* Journal */
+.link-btn{background:none; color:var(--muted); text-decoration:underline; padding:6px; min-height:32px; font-size:.9rem}
+input.plain,input[type=text].plain{width:100%; min-height:52px; padding:12px 16px; border-radius:var(--r-md); border:2px solid var(--line); background:var(--bg); color:var(--text); font:600 1rem/1.3 "Nunito",system-ui,sans-serif; letter-spacing:normal; text-transform:none; text-align:left}
+input.plain:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
+.c-note{background:#c9a7ff}
+.ev-del{background:none; color:var(--muted); text-decoration:underline; font-size:.82rem; padding:4px 6px; align-self:start}
+#toast{position:fixed; left:50%; bottom:calc(100px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); z-index:95; max-width:90vw; padding:12px 18px; border-radius:999px; background:var(--s2); color:var(--text); font-weight:700; box-shadow:0 8px 24px rgba(0,0,0,.4)}
 .journal{display:flex; flex-direction:column; gap:16px}
 .j-head{display:flex; align-items:center; justify-content:space-between; gap:12px}
 .j-head .mid{flex:1; text-align:center}
@@ -218,7 +224,7 @@ body.has-tabbar .app{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))
 .legend{display:flex; flex-wrap:wrap; gap:6px 14px; font-size:.8rem; color:var(--muted)}
 .legend i{display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; vertical-align:-1px}
 .evlist{list-style:none; margin:0; padding:0}
-.ev{display:grid; grid-template-columns:48px 12px 1fr; gap:12px; align-items:start; padding:10px 0; border-bottom:1px solid var(--line)}
+.ev{display:grid; grid-template-columns:48px 12px 1fr auto; gap:12px; align-items:start; padding:10px 0; border-bottom:1px solid var(--line)}
 .ev:last-child{border-bottom:0}
 .ev time{color:var(--muted); font-variant-numeric:tabular-nums; font-size:.92rem}
 .ev .dotc{width:10px; height:10px; border-radius:50%; margin-top:8px}
@@ -272,6 +278,7 @@ body.has-tabbar .app{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></symbol>
   <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16zM13 7l4 4"/></symbol>
   <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></symbol>
   <symbol id="i-camera-off" viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/><path d="M4 4l16 16"/></symbol>
   <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></symbol>
@@ -322,6 +329,12 @@ body.has-tabbar .app{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))
         <label><input type="radio" name="cam" value="environment"><span>Arrière</span></label>
       </div>
     </div>
+  </div>
+  <div class="card">
+    <div class="row-between"><h3>Code du babyphone</h3><span class="muted small" id="saved-code">aucun pour l’instant</span></div>
+    <label class="switch-row"><span>Garder le même code d’une fois sur l’autre</span><input type="checkbox" role="switch" id="keep-code" checked><span class="switch"></span></label>
+    <p class="muted small">Avec un code mémorisé, les parents se reconnectent tout seuls si l’app de bébé redémarre.</p>
+    <button class="btn line" id="new-code">Générer un nouveau code</button>
   </div>
   <p class="muted small">Vous pourrez couper et rallumer la caméra depuis le téléphone des parents. Posez le téléphone près du lit, branchez-le au chargeur et laissez l’app ouverte.</p>
   <button class="btn" id="baby-start">Démarrer la surveillance</button>
@@ -376,10 +389,14 @@ body.has-tabbar .app{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))
     <button class="icon-btn" data-back aria-label="Retour"><svg class="ic"><use href="#i-back"/></svg></button>
   </div>
   <h2>Téléphone des parents</h2>
-  <p class="muted">Scannez le QR code affiché sur le téléphone de bébé.</p>
+  <div class="card" id="last-card" hidden>
+    <div class="row-between"><h3>Dernier babyphone</h3><button class="link-btn" id="forget-room">Oublier</button></div>
+    <button class="btn" id="last-room"><svg class="ic"><use href="#i-ear"/></svg><span id="last-room-label"></span></button>
+  </div>
+  <p class="muted">Ou scannez le QR code affiché sur le téléphone de bébé.</p>
   <button class="btn" id="scan-open"><svg class="ic"><use href="#i-qr"/></svg>Scanner le QR code</button>
   <div class="or">ou saisissez le code</div>
-  <input type="text" id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123" aria-label="Code à 6 caractères">
+  <input type="text" id="code" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD2345" aria-label="Code du babyphone">
   <button class="btn ghost" id="join">Se connecter</button>
   <p class="err" id="join-err" role="alert"></p>
 </section>
@@ -417,6 +434,7 @@ body.has-tabbar .app{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))
           <p class="muted small">Dernier bruit : <strong id="last" style="color:var(--text)">aucun</strong></p>
           <p class="muted small" id="thr-info">Calibrage du bruit de fond…</p>
         </div>
+        <button class="btn ghost" id="note-quick"><svg class="ic"><use href="#i-note"/></svg>Ajouter une note</button>
       </div>
     </div>
   </div>
@@ -499,6 +517,31 @@ body.has-tabbar .app{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))
   <p class="hint" id="scan-hint">Placez le QR code dans le cadre</p>
 </div>
 
+<div id="note-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="note-title">
+  <div class="modal-card">
+    <div class="topbar">
+      <h2 id="note-title">Ajouter une note</h2>
+      <button class="icon-btn" id="note-close" aria-label="Fermer"><svg class="ic"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="chips" role="radiogroup" aria-label="Type de note">
+      <label><input type="radio" name="notetype" value="bib"><span>Biberon</span></label>
+      <label><input type="radio" name="notetype" value="couche"><span>Couche</span></label>
+      <label><input type="radio" name="notetype" value="med"><span>Médicament</span></label>
+      <label><input type="radio" name="notetype" value="reveil"><span>Réveillé</span></label>
+      <label><input type="radio" name="notetype" value="dort"><span>Endormi</span></label>
+      <label><input type="radio" name="notetype" value="autre"><span>Autre</span></label>
+    </div>
+    <input class="plain" type="text" id="note-text" maxlength="120" placeholder="Précision (facultatif)" aria-label="Précision" autocomplete="off">
+    <div>
+      <label class="small muted" for="note-time" style="display:block; margin-bottom:6px">Heure</label>
+      <input class="plain" type="time" id="note-time">
+    </div>
+    <p class="err" id="note-err" role="alert"></p>
+    <button class="btn" id="note-save">Enregistrer la note</button>
+  </div>
+</div>
+<div id="toast" hidden role="status"></div>
+
 <div id="ready" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="ready-title">
   <div class="modal-card">
     <div class="topbar">
@@ -514,8 +557,9 @@ body.has-tabbar .app{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))
 <script src="qrcode.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getDatabase, ref, set, get, push, onValue, onChildAdded, remove, onDisconnect }
+import { getDatabase, ref, set, get, update, push, onValue, onChildAdded, remove, onDisconnect }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyC3yuGozJiM7ZRmNsXi2Bsny2bWXelZUfw",
@@ -566,14 +610,19 @@ const show = id => {
   document.body.classList.toggle("has-tabbar", id === "parent-live");
   window.scrollTo(0, 0);
   if (id === "journal") renderJournals();
+  if (id === "parent-join") renderLastRoom();
 };
 document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => show(b.dataset.go));
 document.querySelectorAll("[data-back]").forEach(b => b.onclick = () => show("home"));
 
 const configured = FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith("COLLER");
-let db;
-if (configured) db = getDatabase(initializeApp(FIREBASE_CONFIG));
-else $("cfg-warn").hidden = false;
+let db, auth, authReady = Promise.resolve(false);
+if (configured) {
+  const fbApp = initializeApp(FIREBASE_CONFIG);
+  db = getDatabase(fbApp); auth = getAuth(fbApp);
+  authReady = signInAnonymously(auth).then(() => true).catch(() => false);
+} else $("cfg-warn").hidden = false;
+const AUTH_ERR = "Connexion anonyme à Firebase impossible. Dans la console Firebase : Authentication, Méthode de connexion, activez « Anonyme ».";
 
 const rand = (n, a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789") =>
   Array.from(crypto.getRandomValues(new Uint8Array(n)), v => a[v % a.length]).join("");
@@ -659,7 +708,7 @@ function drawQR(text) {
 const extractCode = t => {
   t = String(t).trim();
   const h = (t.includes("#") ? t.split("#").pop() : t).toUpperCase();
-  return /^[A-Z0-9]{6}$/.test(h) ? h : null;
+  return /^[A-Z0-9]{6,8}$/.test(h) ? h : null;
 };
 
 /* ---------- Côté bébé ---------- */
@@ -726,9 +775,22 @@ function camStop() {
 }
 $("cam-toggle-baby").onclick = () => (camOn ? camStop() : camStart());
 
+/* ---------- Code mémorisé ---------- */
+async function pickRoomCode(uid, saved) {
+  const free = async c => { const o = (await get(ref(db, `babyphone/${c}/owner`))).val(); return !o || o === uid; };
+  if (saved && await free(saved)) return saved;
+  for (let i = 0; i < 6; i++) { const c = rand(8); if (await free(c)) return c; }
+  return null;
+}
+$("keep-code").checked = store.get("keepcode", true);
+$("keep-code").onchange = () => store.set("keepcode", $("keep-code").checked);
+(() => { const r = store.get("room", null); $("saved-code").textContent = r && r.code ? r.code : "aucun pour l’instant"; })();
+$("new-code").onclick = () => { store.set("room", null); $("saved-code").textContent = "nouveau code au démarrage"; };
+
 $("baby-start").onclick = async () => {
   $("baby-err").textContent = "";
   if (!configured) { $("baby-err").textContent = "Configuration Firebase manquante."; return; }
+  if (!(await authReady)) { $("baby-err").textContent = AUTH_ERR; return; }
   const withVideo = $("opt-video").checked;
   try {
     stream = await navigator.mediaDevices.getUserMedia({
@@ -742,23 +804,24 @@ $("baby-start").onclick = async () => {
     return;
   }
   try {
-    for (let i = 0; i < 5; i++) {
-      code = rand(6);
-      if (!(await get(ref(db, "babyphone/" + code + "/created"))).exists()) break;
-    }
+    const uid = auth.currentUser.uid;
+    const savedRoom = $("keep-code").checked ? (store.get("room", null) || {}).code : null;
+    code = await pickRoomCode(uid, savedRoom && /^[A-Z0-9]{6,8}$/.test(savedRoom) ? savedRoom : null);
+    if (!code) throw new Error("code");
+    store.set("room", { code });
     roomRef = ref(db, "babyphone/" + code);
+    const claim = () => update(roomRef, { created: Date.now(), owner: uid });
+    await claim();   // refusé par les règles si ce code appartient déjà à un autre téléphone
     onValue(ref(db, ".info/connected"), s => {
-      if (s.val()) {
-        onDisconnect(roomRef).remove();
-        set(ref(db, "babyphone/" + code + "/created"), Date.now());
-      }
+      if (s.val()) claim().then(() => onDisconnect(roomRef).remove()).catch(() => {});
     });
     onValue(ref(db, "babyphone/" + code + "/parent"), s => {
       const sid = s.val();
       if (sid && sid !== bSid) connectParent(sid);
     });
   } catch {
-    $("baby-err").textContent = "Impossible de joindre Firebase. Vérifiez la connexion et les règles de la base.";
+    stream.getTracks().forEach(t => t.stop());
+    $("baby-err").textContent = "Impossible de créer le babyphone. Vérifiez la connexion, l’authentification anonyme et les règles Firebase.";
     return;
   }
   $("room-code").textContent = code;
@@ -1261,7 +1324,7 @@ const J = (() => {
   j.watch = (j.watch || []).filter(w => w.t > cut && w.d >= 5000).map(w => ({ ...w, o: 0 }));
   return j;
 })();
-let jTimer = null, jSel = null, jConfirm = false;
+let jTimer = null, jSel = null, jConfirm = false, jDelId = null;
 function saveJ(now) {
   if (now) { clearTimeout(jTimer); jTimer = null; store.set("journal", J); return; }
   if (!jTimer) jTimer = setTimeout(() => { jTimer = null; store.set("journal", J); }, 3000);
@@ -1316,7 +1379,7 @@ function summarize(key) {
   const evs = J.events.filter(e => nightKey(e.t) === key), wch = J.watch.filter(w => nightKey(w.t) === key), now = Date.now();
   [...evs, ...wch].forEach(e => { if (e.o) e.d = now - e.t; });
   const by = t => evs.filter(e => e.type === t), sum = a => a.reduce((x, e) => x + e.d, 0);
-  const S = { key, evs, wch, noise: by("noise"), ly: by("ly"), talk: by("talk"), sys: by("sys") };
+  const S = { key, evs, wch, noise: by("noise"), ly: by("ly"), talk: by("talk"), sys: by("sys"), notes: by("note") };
   S.noiseMs = sum(S.noise); S.lyMs = sum(S.ly); S.watchMs = sum(wch);
   S.longest = S.noise.reduce((m, e) => (!m || e.d > m.d ? e : m), null);
   S.calm = longestCalm(S);
@@ -1332,6 +1395,7 @@ function headline(S) {
   return (calm ? "Nuit plutôt calme" : "Nuit agitée") + ` : ${n} épisode${n > 1 ? "s" : ""} de bruit, ${dur(S.noiseMs)} au total.`;
 }
 const LV_WORDS = ["", "bref", "prolongé", "long"];
+const NOTE_LABELS = { bib: "Biberon", couche: "Couche", med: "Médicament", reveil: "Réveillé", dort: "Endormi", autre: "Note" };
 function eventsFor(S) {
   const out = [];
   S.wch.forEach(w => {
@@ -1342,6 +1406,7 @@ function eventsFor(S) {
   S.ly.forEach(e => out.push({ t: e.t, cls: "c-ly", title: "Berceuse : " + (LY_NAMES[e.s] || e.s), detail: dur(e.d) + (e.o ? " · en cours" : "") }));
   S.talk.forEach(e => out.push({ t: e.t, cls: "c-talk", title: "Vous avez parlé à bébé", detail: dur(e.d) }));
   S.sys.forEach(e => out.push({ t: e.t, cls: "c-sys", title: e.tx || "Incident", detail: e.d >= 1000 ? dur(e.d) + (e.o ? " · en cours" : "") : "" }));
+  S.notes.forEach(e => out.push({ t: e.t, cls: "c-note", title: NOTE_LABELS[e.k] || "Note", detail: e.tx || "", id: e.id }));
   return out.sort((a, b) => a.t - b.t);
 }
 function timelineHTML(S) {
@@ -1362,11 +1427,12 @@ function timelineHTML(S) {
     + lane("Bruit", S.noise.map(e => bar(e, "c-n" + e.lv, hm(e.t) + " · " + dur(e.d))).join(""))
     + lane("Berceuse et voix", S.ly.map(e => bar(e, "c-ly", "Berceuse " + hm(e.t))).join("") + S.talk.map(e => bar(e, "c-talk", "Voix " + hm(e.t))).join(""))
     + lane("Incidents", S.sys.map(e => bar(e, "c-sys", e.tx || "Incident")).join(""))
+    + lane("Notes", S.notes.map(e => bar(e, "c-note", (NOTE_LABELS[e.k] || "Note") + " " + hm(e.t))).join(""))
     + `<div class="axis">${ticks}</div></div>`;
 }
 function journalHTML() {
   const ks = nightKeys();
-  if (!ks.length) return `<div class="card"><h3>Journal de la nuit</h3><p class="muted">Rien d’enregistré pour l’instant. Tant que le téléphone des parents est connecté, les bruits, les berceuses et les incidents s’inscrivent ici automatiquement.</p></div>`;
+  if (!ks.length) return `<div class="card"><h3>Journal de la nuit</h3><p class="muted">Rien d’enregistré pour l’instant. Tant que le téléphone des parents est connecté, les bruits, les berceuses et les incidents s’inscrivent ici automatiquement. Vous pouvez aussi y ajouter vos propres notes.</p><button class="btn" data-j="note"><svg class="ic"><use href="#i-note"/></svg>Ajouter une note</button></div>`;
   if (!jSel || !ks.includes(jSel)) jSel = ks[0];
   const S = summarize(jSel), i = ks.indexOf(jSel);
   const stat = (big, label, sub) => `<div class="stat"><b>${big}</b><span>${label}</span><span>${sub}</span></div>`;
@@ -1377,6 +1443,7 @@ function journalHTML() {
       <button class="icon-btn" data-j="next" aria-label="Nuit suivante"${i <= 0 ? " disabled" : ""}><svg class="ic"><use href="#i-chev-r"/></svg></button>
     </div>
     <p class="j-sum">${esc(headline(S))}</p>
+    <button class="btn" data-j="note"><svg class="ic"><use href="#i-note"/></svg>Ajouter une note</button>
     <div class="j-stats">
       ${stat(S.noise.length, "Épisodes de bruit", S.noise.length ? dur(S.noiseMs) + " au total" : "rien à signaler")}
       ${stat(S.watchMs ? dur(S.calm) : "—", "Plus longue période calme", S.longest ? "bruit le plus long : " + dur(S.longest.d) : "")}
@@ -1384,10 +1451,10 @@ function journalHTML() {
       ${stat(S.sys.length, "Incidents", S.cut.length + " coupure" + (S.cut.length > 1 ? "s" : "") + " · " + S.batt.length + " batterie")}
     </div>
     <div class="card"><h3>Chronologie</h3>${timelineHTML(S)}
-      <div class="legend"><span><i class="c-n1"></i>Bruit bref</span><span><i class="c-n2"></i>prolongé</span><span><i class="c-n3"></i>long</span><span><i class="c-ly"></i>Berceuse</span><span><i class="c-talk"></i>Voix</span><span><i class="c-sys"></i>Incident</span></div>
+      <div class="legend"><span><i class="c-n1"></i>Bruit bref</span><span><i class="c-n2"></i>prolongé</span><span><i class="c-n3"></i>long</span><span><i class="c-ly"></i>Berceuse</span><span><i class="c-talk"></i>Voix</span><span><i class="c-sys"></i>Incident</span><span><i class="c-note"></i>Note</span></div>
     </div>
     <div class="card"><h3>Événements</h3>
-      ${items.length ? `<ul class="evlist">${items.map(x => `<li class="ev"><time>${hm(x.t)}</time><span class="dotc ${x.cls}"></span><div><b>${esc(x.title)}</b>${x.detail ? `<span class="muted small">${esc(x.detail)}</span>` : ""}</div></li>`).join("")}</ul>` : `<p class="muted">Aucun événement cette nuit-là.</p>`}
+      ${items.length ? `<ul class="evlist">${items.map(x => `<li class="ev"><time>${hm(x.t)}</time><span class="dotc ${x.cls}"></span><div><b>${esc(x.title)}</b>${x.detail ? `<span class="muted small">${esc(x.detail)}</span>` : ""}</div>${x.id ? `<button class="ev-del" data-j="delnote" data-id="${esc(x.id)}">${jDelId === x.id ? "Confirmer" : "Supprimer"}</button>` : ""}</li>`).join("")}</ul>` : `<p class="muted">Aucun événement cette nuit-là.</p>`}
     </div>
     <div class="j-actions">
       <button class="btn ghost" data-j="share"><svg class="ic"><use href="#i-share"/></svg>Partager ou copier le résumé</button>
@@ -1402,6 +1469,7 @@ function journalText(key) {
   if (S.watchMs) L.push(`Plus longue période calme : ${dur(S.calm)}`);
   if (S.ly.length) L.push(`Berceuse : ${S.ly.length} fois, ${dur(S.lyMs)} au total`);
   if (S.talk.length) L.push(`Voix des parents : ${S.talk.length} fois`);
+  if (S.notes.length) L.push(`Notes : ${S.notes.length}`);
   if (S.sys.length) L.push(`Incidents : ${S.cut.length} coupure(s) de liaison, ${S.batt.length} alerte(s) de batterie`);
   L.push("", "Détail :");
   eventsFor(S).forEach(x => L.push(`${hm(x.t)}  ${x.title}${x.detail ? " (" + x.detail + ")" : ""}`));
@@ -1417,6 +1485,12 @@ function mountJournal(el) {
     const a = b.dataset.j, ks = nightKeys(), i = ks.indexOf(jSel || ks[0]);
     if (a === "prev" && ks[i + 1]) { jSel = ks[i + 1]; jConfirm = false; }
     else if (a === "next" && ks[i - 1]) { jSel = ks[i - 1]; jConfirm = false; }
+    else if (a === "note") { openNote(); return; }
+    else if (a === "delnote") {
+      const id = b.dataset.id;
+      if (jDelId !== id) { jDelId = id; setTimeout(() => { if (jDelId === id) { jDelId = null; renderJournals(); } }, 4000); }
+      else { J.events = J.events.filter(e => e.id !== id); jDelId = null; saveJ(true); }
+    }
     else if (a === "share") {
       const txt = journalText(jSel || ks[0]);
       if (navigator.share) { try { await navigator.share({ title: nightLabel(jSel || ks[0]), text: txt }); return; } catch {} }
@@ -1435,6 +1509,40 @@ function mountJournal(el) {
   });
 }
 mountJournal($("journal-live")); mountJournal($("journal-home"));
+
+/* ---------- Notes manuelles ---------- */
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.h); toast.h = setTimeout(() => { t.hidden = true; }, 2500);
+}
+function openNote() {
+  document.querySelectorAll("input[name=notetype]").forEach(r => { r.checked = false; });
+  $("note-text").value = ""; $("note-err").textContent = "";
+  const d = new Date(); $("note-time").value = pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+  $("note-modal").hidden = false; $("note-close").focus();
+}
+const closeNote = () => { $("note-modal").hidden = true; };
+function noteTime() {
+  const [h, m] = ($("note-time").value || "").split(":").map(Number), now = new Date(), d = new Date(now);
+  if (Number.isNaN(h) || Number.isNaN(m)) return now.getTime();
+  d.setHours(h, m, 0, 0);
+  if (d.getTime() > now.getTime() + 60e3) d.setDate(d.getDate() - 1);   // une heure « dans le futur » désigne la veille
+  return d.getTime();
+}
+function saveNote() {
+  const r = document.querySelector("input[name=notetype]:checked"), tx = $("note-text").value.trim();
+  if (!r && !tx) { $("note-err").textContent = "Choisissez un type ou écrivez une précision."; return; }
+  const t = noteTime();
+  J.events.push({ type: "note", t, d: 0, o: 0, k: r ? r.value : "autre", tx, id: rand(8, "abcdefghijklmnopqrstuvwxyz0123456789") });
+  saveJ(true); jSel = nightKey(t);
+  closeNote(); renderJournals();
+  toast("Note ajoutée à " + hm(t));
+}
+$("note-save").onclick = saveNote;
+$("note-close").onclick = closeNote;
+$("note-quick").onclick = openNote;
+$("note-modal").addEventListener("click", e => { if (e.target === $("note-modal")) closeNote(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("note-modal").hidden) closeNote(); });
 setInterval(() => { if (curWatch) renderJournals(); }, 5000);
 
 /* ---------- Image de bébé : orientation, rotation manuelle, caméra à distance ---------- */
@@ -1663,7 +1771,7 @@ async function parentConnect(first) {
   pc.onconnectionstatechange = () => {
     if (pPc !== pc) return;
     const st = pc.connectionState;
-    if (st === "connected") { clearTimeout(retryTimer); setStatus("p-status", "p-status-text", "Connecté à bébé", "ok"); }
+    if (st === "connected") { clearTimeout(retryTimer); store.set("pcode", pCode); setStatus("p-status", "p-status-text", "Connecté à bébé", "ok"); }
     else if (st === "connecting") setStatus("p-status", "p-status-text", "Connexion…", "");
     else if (st === "disconnected" || st === "failed") {
       setStatus("p-status", "p-status-text", "Connexion perdue, reconnexion…", "bad");
@@ -1702,12 +1810,22 @@ async function parentConnect(first) {
   return true;
 }
 
+function renderLastRoom() {
+  const c = store.get("pcode", null), ok = typeof c === "string" && /^[A-Z0-9]{6,8}$/.test(c);
+  $("last-card").hidden = !ok;
+  if (ok) $("last-room-label").textContent = "Se reconnecter à " + c;
+}
+$("last-room").onclick = () => { $("code").value = store.get("pcode", ""); $("join").click(); };
+$("forget-room").onclick = () => { store.set("pcode", null); renderLastRoom(); };
+renderLastRoom();
+
 $("join").onclick = async () => {
   $("join-err").textContent = "";
   if (!configured) { $("join-err").textContent = "Configuration Firebase manquante."; return; }
   pCode = $("code").value.trim().toUpperCase();
-  if (pCode.length !== 6) { $("join-err").textContent = "Le code contient 6 caractères."; return; }
+  if (pCode.length < 6 || pCode.length > 8) { $("join-err").textContent = "Le code contient 6 à 8 caractères."; return; }
   ensureAudio();
+  if (!(await authReady)) { $("join-err").textContent = AUTH_ERR; return; }
   wantParent = true;
   resetCalib(15000); lyKey = null;
   jWatchStart();
