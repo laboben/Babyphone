@@ -126,6 +126,24 @@ input[type=text]{
 .banners{position:absolute; left:12px; right:12px; top:12px; z-index:2; display:flex; flex-direction:column; gap:8px}
 .alert{display:flex; align-items:center; gap:10px; padding:12px 16px; border-radius:16px; background:var(--bad); color:#3a0d0d; font-weight:800}
 .alert.sys{background:var(--wait); color:#2b2205}
+.alert.l3{outline:3px solid #fff; outline-offset:-3px}
+.btn:disabled{opacity:.45; cursor:not-allowed}
+.btn.talk{background:var(--s2); color:var(--text); min-height:68px; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none}
+.btn.talk.on{background:var(--accent); color:var(--accent-ink)}
+.chips{display:flex; flex-wrap:wrap; gap:8px}
+.chips label{position:relative}
+.chips input{position:absolute; opacity:0; inset:0; margin:0; width:100%; height:100%; cursor:pointer}
+.chips span{display:grid; place-items:center; min-height:44px; padding:0 16px; border-radius:999px; background:var(--bg); color:var(--muted); font-weight:700; border:1px solid var(--line)}
+.chips input:checked+span{background:var(--s2); color:var(--text); border-color:var(--accent)}
+.modal{position:fixed; inset:0; z-index:80; background:rgba(8,10,24,.8); display:grid; place-items:center; padding:16px}
+.modal-card{background:var(--s1); border:1px solid var(--line); border-radius:var(--r-lg); padding:20px; width:min(100%,540px); max-height:calc(100dvh - 32px); overflow:auto; display:flex; flex-direction:column; gap:14px}
+.chk{display:flex; gap:12px; align-items:flex-start; padding:10px 0; border-bottom:1px solid var(--line)}
+.chk:last-child{border-bottom:0}
+.chk b{display:block; font-weight:800}
+.chk-ic{width:28px; height:28px; border-radius:50%; display:grid; place-items:center; font-weight:800; flex:none; background:var(--s2); margin-top:2px}
+.chk.ok .chk-ic{background:var(--ok); color:#0d3a2a}
+.chk.warn .chk-ic{background:var(--wait); color:#2b2205}
+.chk.bad .chk-ic{background:var(--bad); color:#3a0d0d}
 .kv{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 0; border-bottom:1px solid var(--line)}
 .kv:last-child{border-bottom:0; padding-bottom:0}
 .kv .v{font-weight:800; text-align:right}
@@ -179,6 +197,9 @@ input[type=text]{
   <symbol id="i-dim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
   <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7zM10 20a2 2 0 0 0 4 0"/></symbol>
 </svg>
 
@@ -247,6 +268,13 @@ input[type=text]{
         <div class="row-between"><h3>Micro</h3><span class="muted small">niveau en direct</span></div>
         <div class="meter"><div class="bar" id="baby-bar"></div></div>
       </div>
+      <div class="pill ok" id="voice-badge" hidden><span class="dot"></span>Un parent vous parle</div>
+      <div class="card">
+        <div class="row-between"><h3>Berceuse</h3><span class="muted small" id="ly-state">arrêtée</span></div>
+        <p class="muted small">Lancée à distance depuis le téléphone des parents.</p>
+        <button class="btn ghost" id="ly-stop" hidden><svg class="ic"><use href="#i-stop"/></svg>Arrêter la berceuse</button>
+      </div>
+      <audio id="talk-audio" autoplay playsinline></audio>
       <button class="btn ghost" id="go-black"><svg class="ic"><use href="#i-dim"/></svg>Écran noir, surveillance active</button>
     </div>
   </div>
@@ -275,16 +303,40 @@ input[type=text]{
       <video id="remote" playsinline autoplay></video>
       <div class="placeholder"><svg class="ic"><use href="#i-moon"/></svg><span>Son seul, pas d’image</span></div>
       <div class="banners">
-        <div class="alert" id="alert" hidden><svg class="ic"><use href="#i-bell"/></svg>Bruit détecté</div>
+        <div class="alert" id="alert" hidden><svg class="ic"><use href="#i-bell"/></svg><span id="alert-text">Bruit détecté</span></div>
         <div class="alert sys" id="sysalert" role="alert" hidden><svg class="ic"><use href="#i-bell"/></svg><span id="sysalert-text"></span></div>
       </div>
       <button class="icon-btn fs" id="fs" aria-label="Plein écran"><svg class="ic"><use href="#i-expand"/></svg></button>
     </div>
     <div class="side">
+      <button class="btn talk" id="talk" disabled><svg class="ic"><use href="#i-mic"/></svg><span id="talk-label">Maintenir pour parler à bébé</span></button>
+      <button class="btn ghost" id="ready-open"><svg class="ic"><use href="#i-check"/></svg>Vérifier avant la nuit</button>
+      <div class="card" id="ly-card">
+        <div class="row-between"><h3>Berceuse</h3><span class="muted small" id="ly-info">arrêtée</span></div>
+        <div class="chips" role="radiogroup" aria-label="Son de la berceuse">
+          <label><input type="radio" name="lysound" value="box" checked><span>Boîte à musique</span></label>
+          <label><input type="radio" name="lysound" value="white"><span>Bruit blanc</span></label>
+          <label><input type="radio" name="lysound" value="pink"><span>Bruit rose</span></label>
+          <label><input type="radio" name="lysound" value="waves"><span>Vagues</span></label>
+          <label><input type="radio" name="lysound" value="heart"><span>Cœur</span></label>
+        </div>
+        <div>
+          <div class="row-between"><span>Volume</span></div>
+          <input type="range" id="ly-vol" min="5" max="100" value="40" aria-label="Volume de la berceuse">
+        </div>
+        <div class="chips" role="radiogroup" aria-label="Durée">
+          <label><input type="radio" name="lytimer" value="15"><span>15 min</span></label>
+          <label><input type="radio" name="lytimer" value="30" checked><span>30 min</span></label>
+          <label><input type="radio" name="lytimer" value="60"><span>1 h</span></label>
+          <label><input type="radio" name="lytimer" value="0"><span>Continu</span></label>
+        </div>
+        <button class="btn" id="ly-toggle"><svg class="ic"><use href="#i-play"/></svg><span id="ly-toggle-label">Lancer sur le téléphone de bébé</span></button>
+      </div>
       <div class="card">
         <div class="row-between"><h3>Son des 30 dernières secondes</h3></div>
         <canvas class="spark" id="spark" aria-label="Historique du niveau sonore"></canvas>
         <p class="muted small">Dernier bruit : <strong id="last" style="color:var(--text)">aucun</strong></p>
+        <p class="muted small" id="thr-info">Calibrage du bruit de fond…</p>
       </div>
       <div class="card">
         <h3>Téléphone de bébé</h3>
@@ -300,6 +352,8 @@ input[type=text]{
         </div>
         <label class="switch-row"><span>Écouter en direct</span><input type="checkbox" role="switch" id="opt-listen" checked><span class="switch"></span></label>
         <label class="switch-row"><span>Bip et vibration en cas de bruit</span><input type="checkbox" role="switch" id="opt-beep" checked><span class="switch"></span></label>
+        <label class="switch-row"><span>Alertes progressives : douces, puis plus fortes si ça dure</span><input type="checkbox" role="switch" id="opt-prog" checked><span class="switch"></span></label>
+        <label class="switch-row"><span>Seuil automatique, adapté au bruit de fond</span><input type="checkbox" role="switch" id="opt-auto" checked><span class="switch"></span></label>
         <label class="switch-row"><span>Alerter si bébé se déconnecte ou si sa batterie est faible</span><input type="checkbox" role="switch" id="opt-sys" checked><span class="switch"></span></label>
       </div>
     </div>
@@ -317,6 +371,18 @@ input[type=text]{
     <button class="icon-btn" id="scan-close" aria-label="Fermer"><svg class="ic"><use href="#i-close"/></svg></button>
   </div>
   <p class="hint" id="scan-hint">Placez le QR code dans le cadre</p>
+</div>
+
+<div id="ready" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="ready-title">
+  <div class="modal-card">
+    <div class="topbar">
+      <h2 id="ready-title">Prêt pour la nuit ?</h2>
+      <button class="icon-btn" id="ready-close" aria-label="Fermer"><svg class="ic"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="pill" id="ready-summary"><span class="dot"></span><span id="ready-summary-text">Vérification…</span></div>
+    <div id="ready-list"></div>
+    <button class="btn ghost" id="ready-test"><svg class="ic"><use href="#i-bell"/></svg>Tester les alertes (3 niveaux)</button>
+  </div>
 </div>
 
 <script src="qrcode.js"></script>
@@ -365,6 +431,8 @@ async function getIce() {
   return list;
 }
 
+const LY_NAMES = { box: "Boîte à musique", white: "Bruit blanc", pink: "Bruit rose", waves: "Vagues", heart: "Cœur" };
+
 const $ = id => document.getElementById(id);
 const screens = [...document.querySelectorAll(".screen")];
 const show = id => { screens.forEach(s => s.hidden = s.id !== id); window.scrollTo(0, 0); };
@@ -389,6 +457,12 @@ $("sens").value = store.get("sens", 70);
 $("opt-listen").checked = store.get("listen", true);
 $("opt-beep").checked = store.get("beep", true);
 $("opt-sys").checked = store.get("sys", true);
+$("opt-auto").checked = store.get("auto", true);
+$("opt-prog").checked = store.get("prog", true);
+$("ly-vol").value = store.get("lyvol", 40);
+const lyS = store.get("lysound", "box"), lyT = store.get("lytimer", 30);
+document.querySelectorAll("input[name=lysound]").forEach(r => { r.checked = r.value === lyS; r.onchange = () => { store.set("lysound", r.value); lyChanged(); }; });
+document.querySelectorAll("input[name=lytimer]").forEach(r => { r.checked = +r.value === lyT; r.onchange = () => { store.set("lytimer", +r.value); lyChanged(); }; });
 const camSaved = store.get("cam", "user");
 document.querySelectorAll("input[name=cam]").forEach(r => { r.checked = r.value === camSaved; r.onchange = () => store.set("cam", r.value); });
 const syncCamSeg = () => $("cam-seg").classList.toggle("off", !$("opt-video").checked);
@@ -501,14 +575,134 @@ $("baby-start").onclick = async () => {
   stopMeterB = meter(new MediaStream(stream.getAudioTracks()), r => $("baby-bar").style.width = lvl(r));
   keepAwake();
   startHeartbeat();
+  onValue(ref(db, `babyphone/${code}/cmd/ly`), s => { const c = s.val(); if (c) applyLy(c); });
+  onValue(ref(db, `babyphone/${code}/cmd/voice`), s => { const c = s.val(); applyVoice(!!(c && c.on)); });
   show("baby-live");
 };
+
+/* ---------- Berceuse : sons générés dans le téléphone de bébé (aucun fichier audio) ---------- */
+const Ly = { on: false, sound: null, vol: 0.4, master: null, nodes: [], timers: [], endAt: 0, ducked: false };
+
+function noiseBuffer(kind) {
+  const len = actx.sampleRate * 6, buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
+  let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+  for (let i = 0; i < len; i++) {
+    const w = Math.random() * 2 - 1;
+    if (kind === "white") d[i] = w * 0.5;
+    else {
+      b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759; b2 = 0.969 * b2 + w * 0.153852;
+      b3 = 0.8665 * b3 + w * 0.3104856; b4 = 0.55 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.016898;
+      d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11; b6 = w * 0.115926;
+    }
+  }
+  return buf;
+}
+function thump(t, f, v) {
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = "triangle"; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.6, t + 0.15);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+  o.connect(g); g.connect(Ly.master); o.start(t); o.stop(t + 0.3);
+}
+function boxNote(t, f, v) {
+  [[1, 1], [2.01, 0.35], [3.99, 0.12]].forEach(([m, a]) => {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = "sine"; o.frequency.value = f * m;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * a, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.7 / Math.pow(m, 0.3));
+    o.connect(g); g.connect(Ly.master); o.start(t); o.stop(t + 1.9);
+  });
+}
+// « Ah ! vous dirai-je, maman » (air traditionnel)
+const TUNE = (() => {
+  const F = { C: 523.25, D: 587.33, E: 659.25, F: 698.46, G: 783.99, A: 880 };
+  const txt = "C C G G A A G2 F F E E D D C2 G G F F E E D2 G G F F E E D2 C C G G A A G2 F F E E D D C2";
+  return txt.split(" ").map(n => [F[n[0]], n.length > 1 ? +n[1] : 1]);
+})();
+function lyLoop(stepFn) {
+  let next = actx.currentTime + 0.1, i = 0;
+  const tick = () => { while (next < actx.currentTime + 1.5) next += stepFn(next, i++); };
+  tick(); Ly.timers.push(setInterval(tick, 250));
+}
+function lyStart(sound, vol, minutes) {
+  lyStop(true);
+  ensureAudio();
+  Ly.on = true; Ly.sound = sound; Ly.vol = vol;
+  const m = actx.createGain(); m.gain.value = 0; m.connect(actx.destination); Ly.master = m;
+  m.gain.setTargetAtTime(vol * (Ly.ducked ? 0.3 : 1), actx.currentTime, 0.6);
+  if (sound === "white" || sound === "pink" || sound === "waves") {
+    const src = actx.createBufferSource();
+    src.buffer = noiseBuffer(sound === "white" ? "white" : "pink"); src.loop = true;
+    if (sound === "waves") {
+      const lp = actx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 700;
+      const wg = actx.createGain(); wg.gain.value = 0.55;
+      const lfo = actx.createOscillator(), lg = actx.createGain(); lfo.frequency.value = 0.11; lg.gain.value = 0.4;
+      lfo.connect(lg); lg.connect(wg.gain); lfo.start(); Ly.nodes.push(lfo);
+      src.connect(lp); lp.connect(wg); wg.connect(m);
+    } else src.connect(m);
+    src.start(); Ly.nodes.push(src);
+  } else if (sound === "heart") {
+    lyLoop(t => { thump(t, 120, 0.9); thump(t + 0.3, 100, 0.7); return 0.86; });
+  } else {
+    const beat = 0.9, n = TUNE.length;
+    lyLoop((t, i) => {
+      const k = i % (n + 1);
+      if (k === n) return beat * 2;
+      boxNote(t, TUNE[k][0], 0.5); return beat * TUNE[k][1];
+    });
+  }
+  Ly.endAt = minutes > 0 ? Date.now() + minutes * 60000 : 0;
+  Ly.timers.push(setInterval(() => {
+    if (Ly.endAt) {
+      const left = Ly.endAt - Date.now();
+      if (left <= 8000 && Ly.master) Ly.master.gain.setTargetAtTime(0, actx.currentTime, 2);
+      if (left <= 0) { lyStop(); return; }
+    }
+    renderLyBaby();
+  }, 1000));
+}
+function lyStop(quiet) {
+  Ly.timers.forEach(clearInterval); Ly.timers = [];
+  const m = Ly.master, nodes = Ly.nodes;
+  Ly.master = null; Ly.nodes = [];
+  if (m) {
+    try { m.gain.cancelScheduledValues(actx.currentTime); m.gain.setTargetAtTime(0, actx.currentTime, 0.15); } catch {}
+    setTimeout(() => { nodes.forEach(n => { try { n.stop(); } catch {} }); try { m.disconnect(); } catch {} }, 900);
+  }
+  Ly.on = false; Ly.endAt = 0;
+  if (!quiet) { renderLyBaby(); sendStatus(); }
+}
+function renderLyBaby() {
+  if (!Ly.on) { $("ly-state").textContent = "arrêtée"; $("ly-stop").hidden = true; return; }
+  const left = Ly.endAt ? Math.max(1, Math.ceil((Ly.endAt - Date.now()) / 60000)) : 0;
+  $("ly-state").textContent = LY_NAMES[Ly.sound] + (left ? " · " + left + " min" : " · continu");
+  $("ly-stop").hidden = false;
+}
+function applyLy(c) {
+  if (!actx || !stream) return;
+  if (!c.on) { if (Ly.on) lyStop(); return; }
+  const vol = Math.min(1, Math.max(0.03, (c.vol || 40) / 100));
+  if (Ly.on && Ly.sound === c.sound) {
+    Ly.vol = vol; Ly.endAt = c.min > 0 ? Date.now() + c.min * 60000 : 0;
+    if (Ly.master) Ly.master.gain.setTargetAtTime(vol * (Ly.ducked ? 0.3 : 1), actx.currentTime, 0.3);
+  } else lyStart(c.sound, vol, c.min || 0);
+  renderLyBaby(); sendStatus();
+}
+let voiceT = null;
+function applyVoice(on) {
+  clearTimeout(voiceT);
+  $("voice-badge").hidden = !on;
+  Ly.ducked = on;
+  if (Ly.on && Ly.master) Ly.master.gain.setTargetAtTime(Ly.vol * (on ? 0.3 : 1), actx.currentTime, 0.15);
+  if (on) voiceT = setTimeout(() => applyVoice(false), 20000);
+}
+$("ly-stop").onclick = () => lyStop();
 
 /* Signes de vie (batterie, battement) envoyés aux parents toutes les 10 s */
 let hbTimer = null, beatN = 0;
 async function sendStatus() {
   const d = { beat: ++beatN, t: Date.now() };
   try { const b = await navigator.getBattery(); d.level = Math.round(b.level * 100); d.charging = b.charging; } catch {}
+  d.ly = Ly.on ? { s: Ly.sound, v: Math.round(Ly.vol * 100), r: Ly.endAt ? Math.max(0, Math.round((Ly.endAt - Date.now()) / 1000)) : 0 } : null;
   set(ref(db, `babyphone/${code}/status`), d).catch(() => {});
 }
 function startHeartbeat() { clearInterval(hbTimer); sendStatus(); hbTimer = setInterval(sendStatus, 10000); }
@@ -539,6 +733,14 @@ async function connectParent(sid) {
   bPc = pc;
   stream.getTracks().forEach(t => pc.addTrack(t, stream));
   limitVideo(pc);
+  // Canal « voix des parents » : réception seule côté bébé
+  const talkTrBaby = pc.addTransceiver("audio", { direction: "recvonly" });
+  pc.ontrack = e => {
+    if (e.transceiver === talkTrBaby) {
+      $("talk-audio").srcObject = new MediaStream([e.track]);
+      $("talk-audio").play().catch(() => {});
+    }
+  };
   const base = `babyphone/${code}/s/${sid}`;
   pc.onicecandidate = e => e.candidate && push(ref(db, base + "/babyIce"), e.candidate.toJSON());
   pc.onconnectionstatechange = () => {
@@ -567,7 +769,7 @@ $("share").onclick = async () => {
 $("go-black").onclick = () => { $("black").hidden = false; };
 $("black").onclick = () => { $("black").hidden = true; };
 $("baby-stop").onclick = async () => {
-  clearInterval(hbTimer); closeBabyPc(); stopMeterB && stopMeterB();
+  clearInterval(hbTimer); lyStop(true); closeBabyPc(); stopMeterB && stopMeterB();
   stream && stream.getTracks().forEach(t => t.stop());
   releaseAwake();
   try { await remove(roomRef); } catch {}
@@ -649,13 +851,31 @@ $("scan-open").onclick = async () => {
 
 /* ---------- Côté parents ---------- */
 let pCode, pPc = null, pSid, pUnsubs = [], stopMeterP, retryTimer, wantParent = false;
-let loudSince = 0, alertUntil = 0, lastBeep = 0;
-const thr = () => 0.005 + 0.12 * (1 - $("sens").value / 100);
+let loudSince = 0, alertUntil = 0, lastBeep = 0, epStart = 0;
+let baseline = null, secBuf = [], secAcc = 0, secN = 0, supUntil = 0, talkUntil = 0;
+let readyPeak = 0, readyTested = false, readyTimer = null, pBatt = null, lyKey = null;
+const pct = (arr, p) => { const a = [...arr].sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(p * a.length))]; };
+function resetCalib(ms = 15000) { secBuf = []; secAcc = 0; secN = 0; baseline = null; supUntil = Date.now() + ms; updateThrInfo(); }
+// Seuil de bruit : automatique (relatif au bruit de fond) ou manuel (fixe)
+const thr = () => {
+  const s = $("sens").value / 100;
+  if (!$("opt-auto").checked || baseline == null) return 0.005 + 0.12 * (1 - s);
+  return Math.max(0.01 + 0.03 * (1 - s), baseline * (2 + 4 * (1 - s)));
+};
+function updateThrInfo() {
+  let t;
+  if (!$("opt-auto").checked) t = "Seuil manuel";
+  else if (baseline == null || Date.now() < supUntil) t = "Calibrage du bruit de fond…";
+  else { const v = vis(baseline); t = "Seuil automatique · ambiance " + (v < 0.06 ? "calme" : v < 0.16 ? "modérée" : "bruyante"); }
+  $("thr-info").textContent = t;
+}
 const sensLabel = () => { const v = +$("sens").value; return v < 34 ? "Faible" : v < 67 ? "Moyenne" : "Élevée"; };
 $("sens").oninput = () => { store.set("sens", +$("sens").value); $("sens-val").textContent = sensLabel(); drawSpark(); };
 $("sens-val").textContent = sensLabel();
 $("opt-listen").onchange = () => { store.set("listen", $("opt-listen").checked); $("remote").muted = !$("opt-listen").checked; };
 $("opt-beep").onchange = () => store.set("beep", $("opt-beep").checked);
+$("opt-prog").onchange = () => store.set("prog", $("opt-prog").checked);
+$("opt-auto").onchange = () => { store.set("auto", $("opt-auto").checked); updateThrInfo(); drawSpark(); };
 $("opt-sys").onchange = () => store.set("sys", $("opt-sys").checked);
 $("remote").onclick = () => $("remote").play().catch(() => {});
 $("fs").onclick = () => {
@@ -690,30 +910,58 @@ function drawSpark() {
 }
 new ResizeObserver(sizeSpark).observe(cv);
 
-function beep() {
+const fmtDur = ms => ms < 60000 ? Math.round(ms / 1000) + " s" : Math.round(ms / 60000) + " min";
+function tone(f, dur, g, at = 0) {
   ensureAudio();
-  const o = actx.createOscillator(), g = actx.createGain();
-  o.frequency.value = 880; g.gain.value = 0.25;
-  o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.4);
+  const t = actx.currentTime + at, o = actx.createOscillator(), gn = actx.createGain();
+  o.type = "sine"; o.frequency.value = f;
+  gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(g, t + 0.02); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(gn); gn.connect(actx.destination); o.start(t); o.stop(t + dur + 0.05);
+}
+// Niveau 1 : carillon doux · niveau 2 : bips · niveau 3 : sonnerie forte
+function alarm(level) {
+  if (level <= 1) { tone(880, 0.5, 0.08); tone(1175, 0.5, 0.08, 0.18); }
+  else if (level === 2) { tone(880, 0.35, 0.3); tone(880, 0.35, 0.3, 0.45); }
+  else [0, 0.3, 0.6, 0.9].forEach((d, k) => tone(k % 2 ? 1046 : 784, 0.25, 0.9, d));
+  if (navigator.vibrate) navigator.vibrate(level <= 1 ? [200] : level === 2 ? [300, 150, 300] : [600, 200, 600, 200, 600]);
 }
 function onLevel(rms) {
   hist.push(rms); if (hist.length > 400) hist.shift();
-  drawSpark();
   const now = Date.now();
-  if (rms > thr()) {
+  readyPeak = Math.max(readyPeak, rms);
+  secAcc += rms;
+  if (++secN >= 10) {
+    secBuf.push(secAcc / secN); if (secBuf.length > 600) secBuf.shift();
+    secAcc = 0; secN = 0;
+    if (secBuf.length >= 10) baseline = Math.min(0.08, pct(secBuf, 0.35));
+    updateThrInfo();
+  }
+  drawSpark();
+  const quiet = now < supUntil || now < talkUntil;
+  if (!quiet && rms > thr()) {
     if (!loudSince) loudSince = now;
     if (now - loudSince > 1200) {
       if (now >= alertUntil) {
+        epStart = now; lastBeep = 0;
         $("last").textContent = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-        if ($("opt-beep").checked && navigator.vibrate) navigator.vibrate([300, 150, 300]);
       }
       alertUntil = now + 8000;
     }
   } else loudSince = 0;
   const on = now < alertUntil;
+  if (!on) epStart = 0;
+  const d = epStart ? now - epStart : 0, lv = d > 45000 ? 3 : d > 15000 ? 2 : 1;
   $("alert").hidden = !on;
   document.body.classList.toggle("alerting", on);
-  if (on && $("opt-beep").checked && now - lastBeep > 2500) { beep(); lastBeep = now; }
+  if (on) {
+    $("alert-text").textContent = lv <= 1 ? "Bruit détecté" : "Bruit continu depuis " + fmtDur(d);
+    $("alert").classList.toggle("l3", lv >= 3);
+    if ($("opt-beep").checked && now >= talkUntil) {
+      const prog = $("opt-prog").checked;
+      const every = !prog ? 2500 : lv === 1 ? 1e9 : lv === 2 ? 3000 : 1500;
+      if (lastBeep === 0 || now - lastBeep > every) { alarm(prog ? lv : 2); lastBeep = now; }
+    }
+  }
 }
 
 /* Surveillance de la liaison : connexion, son reçu, signes de vie, batterie */
@@ -788,12 +1036,111 @@ async function watchdog() {
     if (lastBeatAt && now - lastBeatAt > 60000) list.push({ k: "beat", sev: 2, t: "Le téléphone de bébé ne répond plus" });
     if (batt && batt.level != null && !batt.charging && batt.level <= 20)
       list.push({ k: "batt", sev: batt.level <= 10 ? 2 : 1, t: `Batterie de bébé faible : ${batt.level} %, pas en charge` });
+    if (pBatt && !pBatt.charging && pBatt.level <= 0.15)
+      list.push({ k: "pbatt", sev: 1, t: `Votre batterie est faible : ${Math.round(pBatt.level * 100)} %` });
     handleProblems(list, st);
   } finally { wdBusy = false; }
 }
 setInterval(watchdog, 2000);
 
+/* ---------- Voix à distance (appui maintenu) ---------- */
+let talkTr = null, talkMic = null, talking = false, talkTok = 0;
+const talkReset = () => { $("talk").classList.remove("on"); $("talk-label").textContent = "Maintenir pour parler à bébé"; };
+function releaseTalkMic() { if (talkMic) { talkMic.getTracks().forEach(t => t.stop()); talkMic = null; } }
+async function startTalk() {
+  if (!talkTr || !wantParent || talking) return;
+  const tok = ++talkTok;
+  talking = true; talkUntil = Infinity;
+  $("talk").classList.add("on"); $("talk-label").textContent = "Micro…";
+  try {
+    if (!talkMic) talkMic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  } catch {
+    talking = false; talkUntil = 0; talkReset();
+    $("talk-label").textContent = "Micro refusé, autorisez-le dans Chrome";
+    setTimeout(talkReset, 3000);
+    return;
+  }
+  if (tok !== talkTok || !talking) { releaseTalkMic(); return; }
+  try { await talkTr.sender.replaceTrack(talkMic.getAudioTracks()[0]); } catch {}
+  $("remote").muted = true;
+  $("talk-label").textContent = "Parlez… (relâchez pour finir)";
+  set(ref(db, `babyphone/${pCode}/cmd/voice`), { on: true, n: Date.now() }).catch(() => {});
+}
+function stopTalk() {
+  if (!talking) return;
+  talking = false; talkTok++;
+  talkUntil = Date.now() + 3500;
+  if (talkTr) talkTr.sender.replaceTrack(null).catch(() => {});
+  releaseTalkMic();
+  $("remote").muted = !$("opt-listen").checked;
+  set(ref(db, `babyphone/${pCode}/cmd/voice`), { on: false, n: Date.now() }).catch(() => {});
+  talkReset();
+}
+const talkBtn = $("talk");
+talkBtn.addEventListener("pointerdown", e => { e.preventDefault(); try { talkBtn.setPointerCapture(e.pointerId); } catch {} startTalk(); });
+["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => talkBtn.addEventListener(ev, stopTalk));
+talkBtn.addEventListener("contextmenu", e => e.preventDefault());
+talkBtn.addEventListener("keydown", e => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); startTalk(); } });
+talkBtn.addEventListener("keyup", e => { if (e.key === " " || e.key === "Enter") stopTalk(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) stopTalk(); });
+
+/* ---------- Berceuse (commandes envoyées au téléphone de bébé) ---------- */
+let lyDeb = null;
+const lyPlaying = () => !!(batt && batt.ly);
+function lyCmd(on) {
+  if (!pCode) return;
+  const sound = document.querySelector("input[name=lysound]:checked").value;
+  const min = +document.querySelector("input[name=lytimer]:checked").value;
+  const vol = +$("ly-vol").value;
+  set(ref(db, `babyphone/${pCode}/cmd/ly`), { on, sound, vol, min, n: Date.now() }).catch(() => {});
+  resetCalib(15000);   // le bruit de fond va changer : on recalibre
+}
+function lyChanged() { if (lyPlaying()) lyCmd(true); }
+$("ly-vol").oninput = () => { store.set("lyvol", +$("ly-vol").value); clearTimeout(lyDeb); lyDeb = setTimeout(lyChanged, 350); };
+$("ly-toggle").onclick = () => lyCmd(!lyPlaying());
+function renderLyParent() {
+  const p = lyPlaying();
+  $("ly-info").textContent = p ? LY_NAMES[batt.ly.s] + (batt.ly.r ? " · " + Math.ceil(batt.ly.r / 60) + " min" : " · continu") : "arrêtée";
+  $("ly-toggle-label").textContent = p ? "Arrêter la berceuse" : "Lancer sur le téléphone de bébé";
+}
+
+/* ---------- Vérification avant la nuit ---------- */
+const esc = t => String(t).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+function computeReady() {
+  const st = pPc ? pPc.connectionState : "none", ok = st === "connected", items = [];
+  const add = (label, state, detail) => items.push({ label, state, detail });
+  add("Connexion à bébé", ok ? "ok" : "bad", ok ? (route === "via relais" ? "Connecté, via le relais" : "Connecté") : "Pas de connexion");
+  add("Son reçu de bébé", ok && !audioStallSince ? "ok" : "bad", ok && !audioStallSince ? "Le son arrive" : "Aucun son reçu pour l’instant");
+  add("Micro de bébé", readyPeak > 0.012 ? "ok" : "warn", readyPeak > 0.012 ? "Il capte bien" : "Faites un petit bruit près de bébé pour le vérifier");
+  add("Image", $("stage").classList.contains("has-video") ? "ok" : "ok", $("stage").classList.contains("has-video") ? "Image reçue" : "Son seul, sans image");
+  add("Parler à bébé", talkTr ? "ok" : "warn", talkTr ? "Disponible" : "Indisponible : rechargez l’app sur le téléphone de bébé");
+  if (batt && batt.level != null) add("Batterie de bébé", batt.charging ? "ok" : "warn", batt.level + " %" + (batt.charging ? ", en charge" : ", pas en charge : branchez-le pour la nuit"));
+  else add("Batterie de bébé", "warn", "Niveau inconnu : vérifiez qu’il est branché");
+  if (pBatt) add("Votre batterie", pBatt.charging || pBatt.level >= 0.6 ? "ok" : "warn", Math.round(pBatt.level * 100) + " %" + (pBatt.charging ? ", en charge" : pBatt.level >= 0.6 ? "" : " : branchez ce téléphone"));
+  const awake = wakeLock && !wakeLock.released;
+  add("Écran maintenu allumé", awake ? "ok" : "warn", awake ? "L’écran ne se verrouillera pas" : "L’écran pourrait se verrouiller : gardez l’app au premier plan");
+  const cal = !$("opt-auto").checked || (baseline != null && Date.now() >= supUntil);
+  add("Détection de bruit", cal ? "ok" : "warn", !$("opt-auto").checked ? "Seuil manuel" : cal ? "Seuil automatique prêt" : "Calibrage du bruit de fond en cours…");
+  add("Alertes sonores", readyTested ? "ok" : "warn", readyTested ? "Testées : si vous n’avez rien entendu, montez le volume multimédia" : "Touchez « Tester les alertes » ci-dessous");
+  return items;
+}
+function renderReady() {
+  const items = computeReady();
+  $("ready-list").innerHTML = items.map(it =>
+    `<div class="chk ${it.state}"><span class="chk-ic">${it.state === "ok" ? "✓" : it.state === "bad" ? "✕" : "!"}</span><div><b>${esc(it.label)}</b><span class="muted small">${esc(it.detail)}</span></div></div>`).join("");
+  const bad = items.some(i => i.state === "bad"), warn = items.some(i => i.state === "warn");
+  $("ready-summary").className = "pill " + (bad ? "bad" : warn ? "" : "ok");
+  $("ready-summary-text").textContent = bad ? "À corriger avant de dormir" : warn ? "Presque prêt" : "Tout est prêt, bonne nuit";
+}
+function closeReady() { $("ready").hidden = true; clearInterval(readyTimer); }
+$("ready-open").onclick = () => { readyPeak = 0; $("ready").hidden = false; renderReady(); clearInterval(readyTimer); readyTimer = setInterval(renderReady, 1000); $("ready-close").focus(); };
+$("ready-close").onclick = closeReady;
+$("ready").addEventListener("click", e => { if (e.target === $("ready")) closeReady(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("ready").hidden) closeReady(); });
+$("ready-test").onclick = () => { readyTested = true; alarm(1); setTimeout(() => alarm(2), 2200); setTimeout(() => alarm(3), 4600); renderReady(); };
+
 function cleanupParent(removeData) {
+  stopTalk(); talkTr = null;
   pUnsubs.forEach(u => u()); pUnsubs = [];
   stopMeterP && stopMeterP(); stopMeterP = null;
   if (pPc) { const p = pPc; pPc = null; p.close(); }
@@ -816,6 +1163,7 @@ async function parentConnect(first) {
   const ice = await getIce();
   if (!wantParent) return false;
   connLostSince = 0; audioPrev = -1; audioStallSince = 0; route = "—"; lastBeat = -1; lastBeatAt = 0;
+  talkTr = null; $("talk").disabled = true;
   const pc = new RTCPeerConnection({ iceServers: ice });
   pPc = pc; pSid = rand(10, "abcdefghijklmnopqrstuvwxyz0123456789");
   const base = `babyphone/${pCode}/s/${pSid}`;
@@ -845,6 +1193,9 @@ async function parentConnect(first) {
     const o = s.val();
     if (!o || pc.remoteDescription || pPc !== pc) return;
     await pc.setRemoteDescription(o); await flushIce(pc);
+    // Voix à distance : le dernier canal audio proposé par bébé sert à lui parler
+    const audios = pc.getTransceivers().filter(t => t.receiver.track && t.receiver.track.kind === "audio");
+    if (audios.length > 1) { talkTr = audios[audios.length - 1]; talkTr.direction = "sendonly"; $("talk").disabled = false; }
     const ans = await pc.createAnswer();
     await pc.setLocalDescription(ans);
     await set(ref(db, base + "/answer"), { type: ans.type, sdp: ans.sdp });
@@ -855,6 +1206,9 @@ async function parentConnect(first) {
     if (!v) return;
     if (v.beat !== lastBeat) { lastBeat = v.beat; lastBeatAt = Date.now(); }
     batt = v; renderHealth();
+    const lk = v.ly ? v.ly.s : "";
+    if (lk !== lyKey) { if (lyKey !== null) resetCalib(15000); lyKey = lk; }
+    renderLyParent();
   }));
   await set(ref(db, `babyphone/${pCode}/parent`), pSid);
   return true;
@@ -867,6 +1221,8 @@ $("join").onclick = async () => {
   if (pCode.length !== 6) { $("join-err").textContent = "Le code contient 6 caractères."; return; }
   ensureAudio();
   wantParent = true;
+  resetCalib(15000); lyKey = null;
+  try { navigator.getBattery().then(b => { pBatt = b; }); } catch {}
   keepAwake();
   show("parent-live");
   if (!(await parentConnect(true))) {
