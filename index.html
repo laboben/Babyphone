@@ -3,144 +3,311 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#232a4a">
+<meta name="theme-color" content="#12162b">
 <title>Babyphone de voyage</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#232a4a; --surface:#2f3763; --surface2:#3a4378; --text:#f1ecf7; --muted:#b3b0cf;
-  --accent:#f2b8a2; --accent-ink:#3b1f17; --ok:#a6dcc4; --bad:#ff9b9b; --wait:#e8d9a0;
+  --bg:#12162b; --s1:#1b2040; --s2:#252c57; --line:#323a6b;
+  --text:#eef0fb; --muted:#9aa1cc;
+  --accent:#ffb59a; --accent-ink:#3a1a10;
+  --calm:#8f9bff; --ok:#8ee3c0; --bad:#ff7d7d; --wait:#f0d98a;
+  --r-lg:28px; --r-md:18px;
   color-scheme:dark;
 }
-*{box-sizing:border-box}
-html,body{height:100%}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{background:var(--bg)}
 body{
-  margin:0; background:var(--bg); color:var(--text);
-  font-family:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,sans-serif;
-  font-size:17px; line-height:1.45; transition:background .4s;
-  padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0);
+  margin:0; min-height:100dvh; background:var(--bg); color:var(--text);
+  font:500 clamp(16px,1.1vw + 13px,18px)/1.5 "Nunito",ui-rounded,system-ui,sans-serif;
+  transition:background .4s;
 }
-body.alerting{background:#4d2440}
-main{max-width:480px; margin:0 auto; padding:24px 20px 40px}
-.screen[hidden]{display:none}
-h1{font-size:2rem; line-height:1.15; margin:8px 0 10px; letter-spacing:-.01em}
-h2{font-size:1.35rem; margin:4px 0 14px}
-p{margin:0 0 14px}
-.lead,.muted{color:var(--muted)}
-.small{font-size:.9rem}
-button,select,input{font:inherit}
-button{cursor:pointer; border:0; border-radius:16px; color:inherit}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
-.big{display:block; width:100%; text-align:left; padding:20px; margin:0 0 14px; border-radius:22px}
-.big strong{display:block; font-size:1.25rem}
-.big span{display:block; opacity:.8; margin-top:2px}
-.big.baby{background:var(--accent); color:var(--accent-ink)}
-.big.parent{background:var(--surface); border:2px solid var(--surface2)}
-.btn{display:block; width:100%; padding:16px; background:var(--accent); color:var(--accent-ink); font-weight:700; margin-top:8px}
-.btn.ghost{background:var(--surface); color:var(--text); font-weight:600}
-.btn.danger{background:transparent; border:2px solid var(--surface2); color:var(--muted); font-weight:600}
-.link{background:none; color:var(--muted); padding:8px 0; text-decoration:underline; margin-bottom:10px}
-.card{background:var(--surface); border-radius:20px; padding:16px; margin:0 0 14px}
-label.row{display:flex; align-items:center; gap:12px; padding:8px 0}
-label.row input[type=checkbox]{width:22px; height:22px; accent-color:var(--accent)}
-select,input[type=text]{width:100%; padding:14px; border-radius:14px; border:2px solid var(--surface2); background:var(--bg); color:var(--text)}
-input[type=text]{font-size:1.6rem; letter-spacing:.3em; text-align:center; text-transform:uppercase}
-input[type=range]{width:100%; accent-color:var(--accent)}
-.code{font-size:2.6rem; font-weight:800; letter-spacing:.18em; text-align:center; margin:6px 0 2px}
-.status{display:flex; align-items:center; gap:10px; margin:0 0 14px; font-weight:600}
-.dot{width:12px; height:12px; border-radius:50%; background:var(--wait); flex:none}
-.status.ok .dot{background:var(--ok)} .status.bad .dot{background:var(--bad)}
-video{display:block; width:100%; border-radius:20px; background:#12162b; aspect-ratio:4/3; object-fit:cover}
-#preview{max-width:240px; margin:0 auto 14px; aspect-ratio:4/3}
-.meter{position:relative; height:16px; border-radius:8px; background:var(--bg); overflow:hidden; margin:6px 0 4px}
+body.alerting{background:#2b1428}
+.app{
+  max-width:1120px; margin:0 auto; min-height:100dvh; display:flex; flex-direction:column;
+  padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+}
+.screen{flex:1; display:flex; flex-direction:column; gap:16px}
+.narrow{width:100%; max-width:520px; margin-inline:auto}
+h1{font-size:clamp(2rem,5vw+1rem,3rem); line-height:1.08; margin:0; font-weight:800; letter-spacing:-.02em}
+h2{font-size:1.4rem; margin:0; font-weight:800}
+h3{font-size:1.05rem; margin:0 0 4px; font-weight:800}
+p{margin:0}
+.muted{color:var(--muted)} .small{font-size:.9rem}
+.ic{width:24px; height:24px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+
+/* Boutons */
+button{font:inherit; color:inherit; border:0; cursor:pointer}
+button:focus-visible,input:focus-visible+.switch,input:focus-visible+span,.tile:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
+input[type=text]:focus-visible,input[type=range]:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
+.btn{
+  display:flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:56px; padding:14px 20px;
+  border-radius:var(--r-md); background:var(--accent); color:var(--accent-ink); font-weight:800;
+}
+.btn.ghost{background:var(--s2); color:var(--text)}
+.btn.line{background:transparent; color:var(--text); border:2px solid var(--line)}
+.btn:active{transform:scale(.985)}
+.icon-btn{display:grid; place-items:center; width:48px; height:48px; border-radius:50%; background:var(--s1); border:1px solid var(--line)}
+.topbar{display:flex; align-items:center; justify-content:space-between; gap:12px}
+.pill-btn{display:inline-flex; align-items:center; gap:8px; min-height:48px; padding:0 18px; border-radius:999px; background:var(--s1); border:1px solid var(--line); font-weight:700}
+
+/* Surfaces */
+.card{background:var(--s1); border:1px solid var(--line); border-radius:var(--r-lg); padding:clamp(16px,3vw,24px); display:flex; flex-direction:column; gap:14px}
+.pill{display:inline-flex; align-items:center; gap:10px; padding:9px 16px; border-radius:999px; background:var(--s1); border:1px solid var(--line); font-weight:700; font-size:.95rem; width:fit-content; max-width:100%}
+.dot{width:11px; height:11px; border-radius:50%; background:var(--wait); flex:none}
+.pill.ok .dot{background:var(--ok); animation:pulse 2.4s ease-out infinite}
+.pill.bad .dot{background:var(--bad)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(142,227,192,.55)}70%,100%{box-shadow:0 0 0 10px rgba(142,227,192,0)}}
+
+/* Accueil */
+#home{justify-content:center; max-width:760px; margin-inline:auto; width:100%; gap:22px}
+.brand{display:flex; align-items:center; gap:14px}
+.brand img{width:56px; height:56px; border-radius:16px}
+.tiles{display:grid; gap:14px; grid-template-columns:1fr}
+.tile{
+  display:flex; flex-direction:column; gap:10px; text-align:left; padding:22px; border-radius:var(--r-lg);
+  background:var(--s1); border:1px solid var(--line); min-height:150px;
+}
+.tile .badge{display:grid; place-items:center; width:52px; height:52px; border-radius:16px; background:var(--s2)}
+.tile strong{font-size:1.25rem; font-weight:800}
+.tile span.sub{color:var(--muted)}
+.tile.baby{background:var(--accent); color:var(--accent-ink); border-color:transparent}
+.tile.baby .badge{background:rgba(58,26,16,.12)}
+.tile.baby span.sub{color:rgba(58,26,16,.75)}
+.warn{background:var(--s1); border-left:4px solid var(--accent); padding:12px 14px; border-radius:10px}
+
+/* Réglages */
+.switch-row{position:relative; display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:52px; cursor:pointer}
+.switch-row input{position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer}
+.switch{width:54px; height:32px; border-radius:999px; background:var(--s2); border:1px solid var(--line); position:relative; flex:none; transition:background .2s}
+.switch::after{content:""; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%; background:var(--text); transition:transform .2s}
+input:checked+.switch{background:var(--accent)}
+input:checked+.switch::after{transform:translateX(22px); background:var(--accent-ink)}
+.seg{display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:5px; border-radius:var(--r-md); background:var(--bg)}
+.seg label{position:relative}
+.seg input{position:absolute; opacity:0; inset:0; margin:0; cursor:pointer}
+.seg span{display:grid; place-items:center; min-height:46px; border-radius:13px; font-weight:700; color:var(--muted)}
+.seg input:checked+span{background:var(--s2); color:var(--text)}
+.seg.off{opacity:.45; pointer-events:none}
+input[type=range]{width:100%; accent-color:var(--accent); height:32px}
+input[type=text]{
+  width:100%; min-height:64px; padding:10px; border-radius:var(--r-md); border:2px solid var(--line); background:var(--bg); color:var(--text);
+  font:800 1.9rem/1 "Nunito",system-ui,sans-serif; letter-spacing:.35em; padding-left:calc(10px + .35em); text-align:center; text-transform:uppercase;
+}
+.err{color:var(--bad); min-height:1.5em; font-weight:700}
+.or{display:flex; align-items:center; gap:12px; color:var(--muted); font-size:.9rem}
+.or::before,.or::after{content:""; height:1px; flex:1; background:var(--line)}
+
+/* Bébé */
+.live-grid{display:grid; gap:16px; grid-template-columns:1fr; align-items:start}
+.qr-wrap{background:#fff; border-radius:22px; padding:10px; width:min(100%,300px); margin-inline:auto}
+.qr-wrap canvas{display:block; width:100%; height:auto; image-rendering:pixelated; border-radius:12px}
+.code{font-size:2rem; font-weight:800; letter-spacing:.22em; text-align:center; padding-left:.22em}
+#preview{width:100%; max-width:320px; margin-inline:auto; aspect-ratio:4/3; border-radius:20px; background:#0b0e1d; object-fit:cover; display:block}
+.meter{position:relative; height:14px; border-radius:8px; background:var(--bg); overflow:hidden}
 .meter .bar{height:100%; width:0; background:var(--ok); border-radius:8px; transition:width .1s}
-.meter .mark{position:absolute; top:0; bottom:0; width:3px; background:var(--accent)}
-.alert{background:var(--bad); color:#3a0d0d; border-radius:16px; padding:14px 16px; font-weight:700; margin:0 0 14px}
-#black{position:fixed; inset:0; background:#000; z-index:50; border-radius:0}
-#black[hidden]{display:none}
-.err{color:var(--bad); min-height:1.4em}
-.warn{background:var(--surface); border-left:4px solid var(--accent); padding:12px 14px; border-radius:8px}
-@media (prefers-reduced-motion:reduce){body,.meter .bar{transition:none}}
+#black{position:fixed; inset:0; background:#000; z-index:70}
+
+/* Parents */
+.p-grid{display:grid; gap:16px; grid-template-columns:minmax(0,1fr); align-items:start}
+.stage{position:relative; width:100%; aspect-ratio:4/3; max-height:calc(100dvh - 120px); background:#0b0e1d; border-radius:var(--r-lg); overflow:hidden}
+.stage video{position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#0b0e1d}
+.stage:not(.has-video) video{visibility:hidden}
+.placeholder{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; color:var(--muted)}
+.placeholder .ic{width:44px; height:44px}
+.stage.has-video .placeholder{display:none}
+.stage .fs{position:absolute; right:12px; bottom:12px; background:rgba(18,22,43,.7); border-color:transparent}
+.alert{position:absolute; left:12px; right:12px; top:12px; display:flex; align-items:center; gap:10px; padding:12px 16px; border-radius:16px; background:var(--bad); color:#3a0d0d; font-weight:800}
+.spark{display:block; width:100%; height:104px}
+.row-between{display:flex; justify-content:space-between; gap:12px; align-items:baseline}
+.side{display:flex; flex-direction:column; gap:16px}
+
+/* Scanner */
+#scan{position:fixed; inset:0; z-index:60; background:#000; display:flex; flex-direction:column}
+#scan video{position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
+#scan .frame{position:absolute; left:50%; top:50%; width:min(70vw,60vh,340px); aspect-ratio:1; transform:translate(-50%,-50%); border:3px solid var(--accent); border-radius:28px; box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
+#scan .top{position:relative; z-index:2; display:flex; justify-content:space-between; align-items:center; padding:max(16px,env(safe-area-inset-top)) 16px 0}
+#scan .hint{position:relative; z-index:2; margin-top:auto; padding:0 24px max(32px,env(safe-area-inset-bottom)); text-align:center; font-weight:700; text-shadow:0 1px 6px #000}
+
+/* Adaptatif */
+@media (min-width:640px){
+  .tiles{grid-template-columns:1fr 1fr}
+}
+@media (min-width:760px){
+  .live-grid{grid-template-columns:minmax(280px,380px) 1fr}
+}
+@media (min-width:860px), (orientation:landscape) and (min-width:620px){
+  .p-grid{grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr)}
+  .stage{aspect-ratio:auto; height:calc(100dvh - 120px); min-height:240px}
+}
+@media (orientation:landscape) and (max-height:520px){
+  .app{padding-top:max(10px,env(safe-area-inset-top)); padding-bottom:max(10px,env(safe-area-inset-bottom))}
+  .screen{gap:10px}
+  #home{justify-content:flex-start}
+  .tile{min-height:0; padding:16px}
+  .live-grid{grid-template-columns:minmax(220px,300px) 1fr}
+  #preview{max-width:200px}
+  .qr-wrap{width:min(100%,200px)}
+  .stage{height:calc(100dvh - 84px)}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important; transition:none!important}
+}
 </style>
 </head>
 <body>
-<main>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+  <symbol id="i-ear" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="2"/><rect x="17" y="14" width="4" height="7" rx="2"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 14v3M14 20h3M20 20v1"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></symbol>
+  <symbol id="i-dim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7zM10 20a2 2 0 0 0 4 0"/></symbol>
+</svg>
+
+<div class="app">
 
 <section id="home" class="screen">
-  <h1>Babyphone de voyage</h1>
-  <p class="lead">Un téléphone reste près du lit de bébé. L’autre vous prévient dès qu’il y a du bruit.</p>
-  <button class="big baby" data-go="baby-setup"><strong>Téléphone de bébé</strong><span>Reste dans la chambre, branché</span></button>
-  <button class="big parent" data-go="parent-join"><strong>Téléphone des parents</strong><span>Écoute, regarde et reçoit les alertes</span></button>
-  <button class="btn ghost" id="install" hidden>Installer l’app sur ce téléphone</button>
-  <p id="cfg-warn" class="warn small" hidden>La configuration Firebase n’est pas renseignée. Ouvrez le fichier et remplacez FIREBASE_CONFIG au début du script.</p>
+  <div class="brand">
+    <img src="icon-192.png" alt="" width="56" height="56">
+    <span class="muted small">Babyphone</span>
+  </div>
+  <h1>Veillez sur bébé, où que vous dormiez.</h1>
+  <p class="muted">Un téléphone reste près du lit. L’autre vous prévient dès qu’il y a du bruit.</p>
+  <div class="tiles">
+    <button class="tile baby" data-go="baby-setup">
+      <span class="badge"><svg class="ic"><use href="#i-moon"/></svg></span>
+      <strong>Téléphone de bébé</strong>
+      <span class="sub">Reste dans la chambre, branché</span>
+    </button>
+    <button class="tile" data-go="parent-join">
+      <span class="badge"><svg class="ic"><use href="#i-ear"/></svg></span>
+      <strong>Téléphone des parents</strong>
+      <span class="sub">Écoute, image et alertes</span>
+    </button>
+  </div>
+  <button class="btn line" id="install" hidden>Installer l’app sur ce téléphone</button>
+  <p id="cfg-warn" class="warn small" hidden>La configuration Firebase n’est pas renseignée. Remplacez FIREBASE_CONFIG au début du script.</p>
 </section>
 
-<section id="baby-setup" class="screen" hidden>
-  <button class="link" data-back>Retour</button>
+<section id="baby-setup" class="screen narrow" hidden>
+  <div class="topbar">
+    <button class="icon-btn" data-back aria-label="Retour"><svg class="ic"><use href="#i-back"/></svg></button>
+  </div>
   <h2>Téléphone de bébé</h2>
   <div class="card">
-    <label class="row"><input type="checkbox" id="opt-video" checked> Envoyer aussi l’image</label>
-    <label for="opt-cam" class="small muted">Caméra</label>
-    <select id="opt-cam">
-      <option value="user">Avant (selfie)</option>
-      <option value="environment">Arrière</option>
-    </select>
+    <label class="switch-row"><span>Envoyer aussi l’image</span><input type="checkbox" role="switch" id="opt-video" checked><span class="switch"></span></label>
+    <div>
+      <p class="small muted" style="margin-bottom:8px">Caméra</p>
+      <div class="seg" id="cam-seg" role="radiogroup" aria-label="Caméra">
+        <label><input type="radio" name="cam" value="user" checked><span>Avant</span></label>
+        <label><input type="radio" name="cam" value="environment"><span>Arrière</span></label>
+      </div>
+    </div>
   </div>
-  <p class="muted small">Posez le téléphone à côté du lit, branchez-le au chargeur et laissez cette page ouverte au premier plan.</p>
+  <p class="muted small">Posez le téléphone près du lit, branchez-le au chargeur et laissez l’app ouverte.</p>
   <button class="btn" id="baby-start">Démarrer la surveillance</button>
   <p class="err" id="baby-err" role="alert"></p>
 </section>
 
 <section id="baby-live" class="screen" hidden>
-  <h2>Surveillance en cours</h2>
-  <div class="card">
-    <p class="muted small" style="margin:0">Code à saisir sur le téléphone des parents</p>
-    <div class="code" id="room-code">······</div>
-    <button class="btn ghost" id="share">Envoyer le lien aux parents</button>
+  <div class="topbar">
+    <h2>Surveillance en cours</h2>
+    <button class="pill-btn" id="baby-stop"><svg class="ic"><use href="#i-stop"/></svg>Arrêter</button>
   </div>
-  <div class="status" id="baby-status"><span class="dot"></span><span id="baby-status-text">En attente du téléphone des parents</span></div>
-  <video id="preview" muted playsinline autoplay hidden></video>
-  <p class="small muted" style="margin:0">Micro</p>
-  <div class="meter"><div class="bar" id="baby-bar"></div></div>
-  <button class="btn ghost" id="go-black">Écran noir (reste allumé)</button>
-  <button class="btn danger" id="baby-stop">Arrêter</button>
+  <div class="live-grid">
+    <div class="card">
+      <h3>Connecter les parents</h3>
+      <div class="qr-wrap"><canvas id="qr" width="10" height="10" aria-label="QR code de connexion"></canvas></div>
+      <div class="code" id="room-code">······</div>
+      <p class="muted small" style="text-align:center">Sur l’autre téléphone, touchez « Scanner le QR code ».</p>
+      <button class="btn ghost" id="share"><svg class="ic"><use href="#i-share"/></svg><span id="share-label">Envoyer le lien</span></button>
+    </div>
+    <div class="side">
+      <div class="pill" id="baby-status"><span class="dot"></span><span id="baby-status-text">En attente du téléphone des parents</span></div>
+      <video id="preview" muted playsinline autoplay hidden></video>
+      <div class="card">
+        <div class="row-between"><h3>Micro</h3><span class="muted small">niveau en direct</span></div>
+        <div class="meter"><div class="bar" id="baby-bar"></div></div>
+      </div>
+      <button class="btn ghost" id="go-black"><svg class="ic"><use href="#i-dim"/></svg>Écran noir, surveillance active</button>
+    </div>
+  </div>
 </section>
 
-<section id="parent-join" class="screen" hidden>
-  <button class="link" data-back>Retour</button>
+<section id="parent-join" class="screen narrow" hidden>
+  <div class="topbar">
+    <button class="icon-btn" data-back aria-label="Retour"><svg class="ic"><use href="#i-back"/></svg></button>
+  </div>
   <h2>Téléphone des parents</h2>
-  <p class="muted">Saisissez le code affiché sur le téléphone de bébé.</p>
-  <input type="text" id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123" aria-label="Code">
-  <button class="btn" id="join">Se connecter</button>
+  <p class="muted">Scannez le QR code affiché sur le téléphone de bébé.</p>
+  <button class="btn" id="scan-open"><svg class="ic"><use href="#i-qr"/></svg>Scanner le QR code</button>
+  <div class="or">ou saisissez le code</div>
+  <input type="text" id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123" aria-label="Code à 6 caractères">
+  <button class="btn ghost" id="join">Se connecter</button>
   <p class="err" id="join-err" role="alert"></p>
 </section>
 
 <section id="parent-live" class="screen" hidden>
-  <div class="status" id="p-status"><span class="dot"></span><span id="p-status-text">Connexion…</span></div>
-  <div class="alert" id="alert" hidden>Bruit détecté</div>
-  <video id="remote" playsinline autoplay></video>
-  <div class="card" style="margin-top:14px">
-    <div class="small muted">Niveau sonore · dernier bruit : <span id="last">aucun</span></div>
-    <div class="meter"><div class="bar" id="p-bar"></div><div class="mark" id="mark"></div></div>
-    <label class="small muted" for="sens" style="display:block; margin-top:12px">Sensibilité</label>
-    <input type="range" id="sens" min="1" max="100" value="70">
-    <label class="row"><input type="checkbox" id="opt-listen" checked> Écouter en direct</label>
-    <label class="row"><input type="checkbox" id="opt-beep" checked> Bip et vibration en cas de bruit</label>
+  <div class="topbar">
+    <div class="pill" id="p-status"><span class="dot"></span><span id="p-status-text">Connexion…</span></div>
+    <button class="pill-btn" id="p-stop"><svg class="ic"><use href="#i-stop"/></svg>Arrêter</button>
   </div>
-  <button class="btn danger" id="p-stop">Arrêter</button>
+  <div class="p-grid">
+    <div class="stage" id="stage">
+      <video id="remote" playsinline autoplay></video>
+      <div class="placeholder"><svg class="ic"><use href="#i-moon"/></svg><span>Son seul, pas d’image</span></div>
+      <div class="alert" id="alert" hidden><svg class="ic"><use href="#i-bell"/></svg>Bruit détecté</div>
+      <button class="icon-btn fs" id="fs" aria-label="Plein écran"><svg class="ic"><use href="#i-expand"/></svg></button>
+    </div>
+    <div class="side">
+      <div class="card">
+        <div class="row-between"><h3>Son des 30 dernières secondes</h3></div>
+        <canvas class="spark" id="spark" aria-label="Historique du niveau sonore"></canvas>
+        <p class="muted small">Dernier bruit : <strong id="last" style="color:var(--text)">aucun</strong></p>
+      </div>
+      <div class="card">
+        <div>
+          <div class="row-between"><span>Sensibilité</span><span class="muted small" id="sens-val"></span></div>
+          <input type="range" id="sens" min="1" max="100" value="70" aria-label="Sensibilité">
+        </div>
+        <label class="switch-row"><span>Écouter en direct</span><input type="checkbox" role="switch" id="opt-listen" checked><span class="switch"></span></label>
+        <label class="switch-row"><span>Bip et vibration</span><input type="checkbox" role="switch" id="opt-beep" checked><span class="switch"></span></label>
+      </div>
+    </div>
+  </div>
 </section>
 
-</main>
+</div>
+
 <div id="black" hidden role="button" aria-label="Quitter l’écran noir"></div>
 
+<div id="scan" hidden>
+  <video id="scan-video" playsinline muted></video>
+  <div class="frame"></div>
+  <div class="top">
+    <button class="icon-btn" id="scan-close" aria-label="Fermer"><svg class="ic"><use href="#i-close"/></svg></button>
+  </div>
+  <p class="hint" id="scan-hint">Placez le QR code dans le cadre</p>
+</div>
+
+<script src="qrcode.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getDatabase, ref, set, get, push, onValue, onChildAdded, remove, onDisconnect }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-// 1. Collez ici la configuration de votre projet Firebase (Realtime Database activée).
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyC3yuGozJiM7ZRmNsXi2Bsny2bWXelZUfw",
   authDomain: "babyphone-8e411.firebaseapp.com",
@@ -149,8 +316,7 @@ const FIREBASE_CONFIG = {
   appId: "1:839343338410:web:c05557596a3ab728bef1d3"
 };
 
-// 2. Serveurs WebRTC. Les STUN suffisent souvent ; ajoutez un serveur TURN si la connexion
-//    échoue entre deux réseaux différents (4G / Wi-Fi d’hôtel).
+// Serveurs WebRTC. Ajoutez un serveur TURN si la connexion échoue entre deux réseaux différents.
 const ICE = [
   { urls: "stun:stun.l.google.com:19302" },
   { urls: "stun:stun1.l.google.com:19302" }
@@ -159,7 +325,7 @@ const ICE = [
 
 const $ = id => document.getElementById(id);
 const screens = [...document.querySelectorAll(".screen")];
-const show = id => screens.forEach(s => s.hidden = s.id !== id);
+const show = id => { screens.forEach(s => s.hidden = s.id !== id); window.scrollTo(0, 0); };
 document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => show(b.dataset.go));
 document.querySelectorAll("[data-back]").forEach(b => b.onclick = () => show("home"));
 
@@ -170,6 +336,21 @@ else $("cfg-warn").hidden = false;
 
 const rand = (n, a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789") =>
   Array.from(crypto.getRandomValues(new Uint8Array(n)), v => a[v % a.length]).join("");
+
+/* ---------- Réglages mémorisés ---------- */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("bb." + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("bb." + k, JSON.stringify(v)); } catch {} }
+};
+$("opt-video").checked = store.get("video", true);
+$("sens").value = store.get("sens", 70);
+$("opt-listen").checked = store.get("listen", true);
+$("opt-beep").checked = store.get("beep", true);
+const camSaved = store.get("cam", "user");
+document.querySelectorAll("input[name=cam]").forEach(r => { r.checked = r.value === camSaved; r.onchange = () => store.set("cam", r.value); });
+const syncCamSeg = () => $("cam-seg").classList.toggle("off", !$("opt-video").checked);
+$("opt-video").onchange = () => { store.set("video", $("opt-video").checked); syncCamSeg(); };
+syncCamSeg();
 
 /* ---------- Utilitaires ---------- */
 let wakeLock = null, keepAwakeOn = false;
@@ -199,7 +380,8 @@ function meter(stream, cb) {
   }, 100);
   return () => { clearInterval(t); try { src.disconnect(); } catch {} };
 }
-const lvl = rms => Math.min(100, rms * 600) + "%";
+const vis = rms => Math.min(1, rms * 6);
+const lvl = rms => vis(rms) * 100 + "%";
 
 function addIce(pc, c) {
   if (pc.remoteDescription) pc.addIceCandidate(c).catch(() => {});
@@ -210,25 +392,44 @@ async function flushIce(pc) {
   pc._q = [];
 }
 function setStatus(boxId, textId, text, kind) {
-  $(boxId).className = "status " + (kind || "");
+  $(boxId).className = "pill " + (kind || "");
   $(textId).textContent = text;
 }
 
+/* ---------- QR code ---------- */
+function drawQR(text) {
+  const qr = qrcode(0, "M"); qr.addData(text); qr.make();
+  const n = qr.getModuleCount(), quiet = 2, scale = 10, size = (n + quiet * 2) * scale;
+  const c = $("qr"); c.width = c.height = size;
+  const x = c.getContext("2d");
+  x.fillStyle = "#fff"; x.fillRect(0, 0, size, size);
+  x.fillStyle = "#12162b";
+  for (let r = 0; r < n; r++) for (let k = 0; k < n; k++)
+    if (qr.isDark(r, k)) x.fillRect((k + quiet) * scale, (r + quiet) * scale, scale, scale);
+}
+const extractCode = t => {
+  t = String(t).trim();
+  const h = (t.includes("#") ? t.split("#").pop() : t).toUpperCase();
+  return /^[A-Z0-9]{6}$/.test(h) ? h : null;
+};
+
 /* ---------- Côté bébé ---------- */
 let stream, code, roomRef, bPc = null, bSid = null, bUnsubs = [], stopMeterB;
+const pairUrl = () => location.origin + location.pathname + "#" + code;
 
 $("baby-start").onclick = async () => {
   $("baby-err").textContent = "";
   if (!configured) { $("baby-err").textContent = "Configuration Firebase manquante."; return; }
+  const withVideo = $("opt-video").checked;
   try {
     stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true },
-      video: $("opt-video").checked
-        ? { facingMode: $("opt-cam").value, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 15 } }
+      video: withVideo
+        ? { facingMode: document.querySelector("input[name=cam]:checked").value, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 15 } }
         : false
     });
   } catch {
-    $("baby-err").textContent = "Micro ou caméra refusés. Autorisez l’accès dans le navigateur.";
+    $("baby-err").textContent = "Micro ou caméra refusés. Autorisez l’accès dans les réglages du navigateur.";
     return;
   }
   try {
@@ -252,6 +453,7 @@ $("baby-start").onclick = async () => {
     return;
   }
   $("room-code").textContent = code;
+  try { drawQR(pairUrl()); } catch {}
   if (stream.getVideoTracks().length) { $("preview").srcObject = stream; $("preview").hidden = false; }
   stopMeterB = meter(new MediaStream(stream.getAudioTracks()), r => $("baby-bar").style.width = lvl(r));
   keepAwake();
@@ -290,10 +492,9 @@ async function connectParent(sid) {
 }
 
 $("share").onclick = async () => {
-  const url = location.origin + location.pathname + "#" + code;
-  const text = "Babyphone de voyage. Code : " + code;
-  if (navigator.share) { try { await navigator.share({ title: "Babyphone", text, url }); return; } catch {} }
-  try { await navigator.clipboard.writeText(url); $("share").textContent = "Lien copié"; } catch { $("share").textContent = url; }
+  const url = pairUrl();
+  if (navigator.share) { try { await navigator.share({ title: "Babyphone de voyage", text: "Code : " + code, url }); return; } catch {} }
+  try { await navigator.clipboard.writeText(url); $("share-label").textContent = "Lien copié"; } catch { $("share-label").textContent = url; }
 };
 $("go-black").onclick = () => { $("black").hidden = false; };
 $("black").onclick = () => { $("black").hidden = true; };
@@ -305,12 +506,120 @@ $("baby-stop").onclick = async () => {
   location.hash = ""; location.reload();
 };
 
+/* ---------- Scanner de QR code ---------- */
+let scanStream = null, scanTimer = null, detector = null;
+function loadJsQR() {
+  return new Promise((res, rej) => {
+    if (window.jsQR) return res();
+    const s = document.createElement("script");
+    s.src = "jsQR.js"; s.onload = res; s.onerror = rej;
+    document.head.appendChild(s);
+  });
+}
+function closeScanner() {
+  clearInterval(scanTimer); scanTimer = null;
+  if (scanStream) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; }
+  $("scan-video").srcObject = null;
+  $("scan").hidden = true;
+}
+$("scan-close").onclick = closeScanner;
+$("scan-open").onclick = async () => {
+  $("join-err").textContent = "";
+  $("scan-hint").textContent = "Placez le QR code dans le cadre";
+  try {
+    scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+  } catch {
+    $("join-err").textContent = "Caméra refusée. Autorisez-la, ou saisissez le code à la main.";
+    return;
+  }
+  $("scan").hidden = false;
+  const v = $("scan-video");
+  v.srcObject = scanStream;
+  await v.play().catch(() => {});
+  detector = null;
+  if ("BarcodeDetector" in window) {
+    try {
+      const fmts = await BarcodeDetector.getSupportedFormats();
+      if (fmts.includes("qr_code")) detector = new BarcodeDetector({ formats: ["qr_code"] });
+    } catch {}
+  }
+  if (!detector) {
+    try { await loadJsQR(); } catch { closeScanner(); $("join-err").textContent = "Lecteur de QR code indisponible. Saisissez le code à la main."; return; }
+  }
+  const cv = document.createElement("canvas");
+  const cx = cv.getContext("2d", { willReadFrequently: true });
+  let busy = false;
+  scanTimer = setInterval(async () => {
+    if (busy || v.readyState < 2 || !v.videoWidth) return;
+    busy = true;
+    let text = null;
+    try {
+      if (detector) {
+        const r = await detector.detect(v);
+        if (r[0]) text = r[0].rawValue;
+      } else {
+        const s = Math.min(1, 640 / v.videoWidth);
+        cv.width = Math.round(v.videoWidth * s); cv.height = Math.round(v.videoHeight * s);
+        cx.drawImage(v, 0, 0, cv.width, cv.height);
+        const img = cx.getImageData(0, 0, cv.width, cv.height);
+        const r = window.jsQR(img.data, cv.width, cv.height);
+        if (r) text = r.data;
+      }
+    } catch {}
+    busy = false;
+    if (!text) return;
+    const c = extractCode(text);
+    if (c) {
+      closeScanner();
+      $("code").value = c;
+      $("join").click();
+    } else {
+      $("scan-hint").textContent = "Ce QR code n’est pas celui du babyphone";
+    }
+  }, 250);
+};
+
 /* ---------- Côté parents ---------- */
 let pCode, pPc = null, pSid, pUnsubs = [], stopMeterP, retryTimer, wantParent = false;
 let loudSince = 0, alertUntil = 0, lastBeep = 0;
 const thr = () => 0.005 + 0.12 * (1 - $("sens").value / 100);
-const placeMark = () => $("mark").style.left = lvl(thr());
-$("sens").oninput = placeMark; placeMark();
+const sensLabel = () => { const v = +$("sens").value; return v < 34 ? "Faible" : v < 67 ? "Moyenne" : "Élevée"; };
+$("sens").oninput = () => { store.set("sens", +$("sens").value); $("sens-val").textContent = sensLabel(); drawSpark(); };
+$("sens-val").textContent = sensLabel();
+$("opt-listen").onchange = () => { store.set("listen", $("opt-listen").checked); $("remote").muted = !$("opt-listen").checked; };
+$("opt-beep").onchange = () => store.set("beep", $("opt-beep").checked);
+$("remote").onclick = () => $("remote").play().catch(() => {});
+$("fs").onclick = () => {
+  const s = $("stage");
+  if (document.fullscreenElement) document.exitFullscreen();
+  else (s.requestFullscreen || s.webkitRequestFullscreen || (() => {})).call(s);
+};
+
+/* Historique sonore */
+const hist = [], cv = $("spark"), cx = cv.getContext("2d");
+function sizeSpark() {
+  const d = devicePixelRatio || 1;
+  cv.width = Math.round(cv.clientWidth * d); cv.height = Math.round(cv.clientHeight * d);
+  drawSpark();
+}
+function drawSpark() {
+  const d = devicePixelRatio || 1, W = cv.width, H = cv.height;
+  if (!W || !H) return;
+  cx.clearRect(0, 0, W, H);
+  const bw = 4 * d, step = 6 * d, n = Math.floor(W / step);
+  const data = hist.slice(-n), t = thr();
+  for (let i = 0; i < data.length; i++) {
+    const h = Math.max(3 * d, vis(data[i]) * H), x = W - (data.length - i) * step, y = H - h;
+    cx.fillStyle = data[i] > t ? "#ff7d7d" : "#8f9bff";
+    cx.beginPath();
+    if (cx.roundRect) cx.roundRect(x, y, bw, h, bw / 2); else cx.rect(x, y, bw, h);
+    cx.fill();
+  }
+  const ty = H - vis(t) * H;
+  cx.save(); cx.setLineDash([6 * d, 6 * d]); cx.lineWidth = 1.5 * d; cx.strokeStyle = "#ffb59a";
+  cx.beginPath(); cx.moveTo(0, ty); cx.lineTo(W, ty); cx.stroke(); cx.restore();
+}
+new ResizeObserver(sizeSpark).observe(cv);
 
 function beep() {
   ensureAudio();
@@ -319,7 +628,8 @@ function beep() {
   o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.4);
 }
 function onLevel(rms) {
-  $("p-bar").style.width = lvl(rms);
+  hist.push(rms); if (hist.length > 400) hist.shift();
+  drawSpark();
   const now = Date.now();
   if (rms > thr()) {
     if (!loudSince) loudSince = now;
@@ -336,8 +646,6 @@ function onLevel(rms) {
   document.body.classList.toggle("alerting", on);
   if (on && $("opt-beep").checked && now - lastBeep > 2500) { beep(); lastBeep = now; }
 }
-$("opt-listen").onchange = () => $("remote").muted = !$("opt-listen").checked;
-$("remote").onclick = () => $("remote").play().catch(() => {});
 
 function cleanupParent(removeData) {
   pUnsubs.forEach(u => u()); pUnsubs = [];
@@ -348,6 +656,7 @@ function cleanupParent(removeData) {
 
 async function parentConnect(first) {
   cleanupParent(true);
+  $("stage").classList.remove("has-video");
   setStatus("p-status", "p-status-text", "Connexion…", "");
   let exists = false;
   try { exists = (await get(ref(db, `babyphone/${pCode}/created`))).exists(); } catch {}
@@ -365,6 +674,7 @@ async function parentConnect(first) {
     $("remote").srcObject = e.streams[0];
     $("remote").muted = !$("opt-listen").checked;
     $("remote").play().catch(() => {});
+    if (e.track.kind === "video") $("stage").classList.add("has-video");
     if (e.track.kind === "audio") {
       stopMeterP && stopMeterP();
       stopMeterP = meter(new MediaStream([e.track]), onLevel);
@@ -403,8 +713,10 @@ $("join").onclick = async () => {
   ensureAudio();
   wantParent = true;
   keepAwake();
-  if (await parentConnect(true)) show("parent-live");
-  else if (!wantParent) releaseAwake();
+  show("parent-live");
+  if (!(await parentConnect(true))) {
+    if (!wantParent) { releaseAwake(); show("parent-join"); }
+  }
 };
 $("p-stop").onclick = () => {
   wantParent = false; clearTimeout(retryTimer); cleanupParent(true); releaseAwake();
@@ -418,9 +730,10 @@ window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); instal
 $("install").onclick = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $("install").hidden = true; };
 window.addEventListener("appinstalled", () => { $("install").hidden = true; });
 
+/* ---------- Lien reçu avec un code ---------- */
 if (location.hash.length > 1) {
-  $("code").value = location.hash.slice(1, 7).toUpperCase();
-  show("parent-join");
+  const c = extractCode(location.hash.slice(1));
+  if (c) { $("code").value = c; show("parent-join"); }
 }
 </script>
 </body>
