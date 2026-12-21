@@ -17,7 +17,7 @@
   --text:#eef0fb; --muted:#9aa1cc;
   --accent:#ffb59a; --accent-ink:#3a1a10;
   --calm:#8f9bff; --ok:#8ee3c0; --bad:#ff7d7d; --wait:#f0d98a;
-  --r-lg:28px; --r-md:18px;
+  --r-lg:28px; --r-md:18px; --chrome:250px;
   color-scheme:dark;
 }
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
@@ -116,7 +116,7 @@ input[type=text]{
 
 /* Parents */
 .p-grid{display:grid; gap:16px; grid-template-columns:minmax(0,1fr); align-items:start}
-.stage{position:relative; width:100%; aspect-ratio:4/3; max-height:calc(100dvh - 120px); background:#0b0e1d; border-radius:var(--r-lg); overflow:hidden}
+.stage{position:relative; width:100%; aspect-ratio:4/3; max-height:calc(100dvh - var(--chrome)); background:#0b0e1d; border-radius:var(--r-lg); overflow:hidden}
 .stage video{position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#0b0e1d}
 .stage:not(.has-video) video{visibility:hidden}
 .placeholder{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; color:var(--muted)}
@@ -160,6 +160,74 @@ input[type=text]{
 #scan .hint{position:relative; z-index:2; margin-top:auto; padding:0 24px max(32px,env(safe-area-inset-bottom)); text-align:center; font-weight:700; text-shadow:0 1px 6px #000}
 
 /* Adaptatif */
+/* ----- Refonte : profondeur, onglets, vue Direct, journal ----- */
+.card{box-shadow:inset 0 1px 0 rgba(255,255,255,.04), 0 10px 30px rgba(5,7,20,.25)}
+.btn{box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 8px 20px rgba(5,7,20,.28)}
+.btn.ghost,.btn.line,.btn.talk{box-shadow:none}
+.tile{transition:transform .15s}
+.tile:active{transform:scale(.985)}
+#home{position:relative}
+.sky{position:absolute; right:0; top:-8px; width:min(48vw,230px); fill:var(--text); pointer-events:none}
+.sky circle{opacity:.5; animation:tw 4.5s ease-in-out infinite}
+.sky circle:nth-child(2n){animation-delay:1.4s} .sky circle:nth-child(3n){animation-delay:2.7s}
+@keyframes tw{0%,100%{opacity:.2}50%{opacity:.9}}
+.brand,#home h1{position:relative}
+.tab{display:flex; flex-direction:column; gap:16px}
+.tab:not([hidden]){animation:fadein .2s ease}
+@keyframes fadein{from{opacity:0; transform:translateY(6px)}}
+.tab.narrow{width:100%; max-width:560px; margin-inline:auto}
+#tab-journal,#journal{max-width:720px}
+.hero{display:flex; align-items:center; gap:14px; padding:14px 18px; border-radius:var(--r-lg); background:var(--s1); border:1px solid var(--line)}
+.hero-ic{display:grid; place-items:center; width:48px; height:48px; border-radius:50%; background:rgba(142,227,192,.16); color:var(--ok); flex:none}
+.hero strong{display:block; font-size:1.25rem; line-height:1.2; font-weight:800}
+.hero.wait .hero-ic,.hero.warn .hero-ic{background:rgba(240,217,138,.18); color:var(--wait)}
+.hero.bad{background:#3a1b33; border-color:#6b2c55}
+.hero.bad .hero-ic{background:rgba(255,125,125,.2); color:var(--bad)}
+.tabbar{position:fixed; left:0; right:0; bottom:0; z-index:40; display:flex; justify-content:center;
+  padding:8px max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  background:rgba(18,22,43,.84); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border-top:1px solid var(--line)}
+.tabbar .in{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; width:100%; max-width:560px}
+.tabbar button{display:flex; flex-direction:column; align-items:center; gap:2px; min-height:56px; padding:8px 4px; border-radius:16px; background:transparent; color:var(--muted); font-size:.78rem; font-weight:700}
+.tabbar button.on{background:var(--s2); color:var(--text)}
+body.has-tabbar .app{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+#gbanner{position:fixed; left:12px; right:12px; top:max(12px,env(safe-area-inset-top)); z-index:90; display:flex; align-items:center; gap:10px; padding:14px 16px; border-radius:18px; background:var(--bad); color:#3a0d0d; font-weight:800; text-align:left; box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#gbanner.sys{background:var(--wait); color:#2b2205}
+/* Journal */
+.journal{display:flex; flex-direction:column; gap:16px}
+.j-head{display:flex; align-items:center; justify-content:space-between; gap:12px}
+.j-head .mid{flex:1; text-align:center}
+.j-head h2{font-size:1.25rem}
+.j-sum{font-size:1.1rem; font-weight:700}
+.j-stats{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.stat{display:flex; flex-direction:column; gap:2px; padding:14px 16px; border-radius:var(--r-md); background:var(--s1); border:1px solid var(--line)}
+.stat b{font-size:1.8rem; line-height:1.1; font-weight:800}
+.stat span{color:var(--muted); font-size:.88rem}
+.tl{padding:0 14px}
+.lane-l{font-size:.78rem; color:var(--muted); margin-top:8px}
+.lane{position:relative; height:24px; border-radius:8px; background:var(--bg)}
+.tb{position:absolute; top:3px; bottom:3px; min-width:4px; border-radius:6px}
+.tb.c-watch{top:0; bottom:0; border-radius:8px}
+.axis{position:relative; height:18px; margin-top:8px; font-size:.75rem; color:var(--muted)}
+.axis span{position:absolute; transform:translateX(-50%); white-space:nowrap}
+.c-watch{background:var(--s2)} .c-n1{background:var(--calm)} .c-n2{background:var(--accent)} .c-n3{background:var(--bad)}
+.c-ly{background:#7fd6c8} .c-talk{background:var(--text)} .c-sys{background:var(--wait)}
+.legend{display:flex; flex-wrap:wrap; gap:6px 14px; font-size:.8rem; color:var(--muted)}
+.legend i{display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; vertical-align:-1px}
+.evlist{list-style:none; margin:0; padding:0}
+.ev{display:grid; grid-template-columns:48px 12px 1fr; gap:12px; align-items:start; padding:10px 0; border-bottom:1px solid var(--line)}
+.ev:last-child{border-bottom:0}
+.ev time{color:var(--muted); font-variant-numeric:tabular-nums; font-size:.92rem}
+.ev .dotc{width:10px; height:10px; border-radius:50%; margin-top:8px}
+.ev b{display:block; font-weight:800}
+.j-actions{display:grid; gap:10px}
+@media (orientation:landscape) and (max-height:520px){
+  .tabbar{left:0; top:0; right:auto; bottom:0; width:calc(78px + env(safe-area-inset-left)); align-items:center; border-top:0; border-right:1px solid var(--line);
+    padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+  .tabbar .in{grid-template-columns:1fr; align-content:center; max-width:none}
+  body.has-tabbar .app{padding-bottom:max(10px,env(safe-area-inset-bottom)); padding-left:calc(94px + env(safe-area-inset-left))}
+  .hero{display:none}
+  :root{--chrome:90px}
+}
 @media (min-width:640px){
   .tiles{grid-template-columns:1fr 1fr}
 }
@@ -168,7 +236,7 @@ input[type=text]{
 }
 @media (min-width:860px), (orientation:landscape) and (min-width:620px){
   .p-grid{grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr)}
-  .stage{aspect-ratio:auto; height:calc(100dvh - 120px); min-height:240px}
+  .stage{aspect-ratio:auto; height:calc(100dvh - var(--chrome)); min-height:240px}
 }
 @media (orientation:landscape) and (max-height:520px){
   .app{padding-top:max(10px,env(safe-area-inset-top)); padding-bottom:max(10px,env(safe-area-inset-bottom))}
@@ -178,7 +246,6 @@ input[type=text]{
   .live-grid{grid-template-columns:minmax(220px,300px) 1fr}
   #preview{max-width:200px}
   .qr-wrap{width:min(100%,200px)}
-  .stage{height:calc(100dvh - 84px)}
 }
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important; transition:none!important}
@@ -197,6 +264,10 @@ input[type=text]{
   <symbol id="i-dim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-journal" viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></symbol>
+  <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
   <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
@@ -206,6 +277,7 @@ input[type=text]{
 <div class="app">
 
 <section id="home" class="screen">
+  <svg class="sky" viewBox="0 0 200 110" aria-hidden="true"><circle cx="20" cy="18" r="1.8"/><circle cx="58" cy="52" r="1.2"/><circle cx="96" cy="14" r="1.6"/><circle cx="132" cy="44" r="2"/><circle cx="168" cy="20" r="1.4"/><circle cx="184" cy="70" r="1.7"/><circle cx="112" cy="86" r="1.1"/><circle cx="40" cy="92" r="1.5"/></svg>
   <div class="brand">
     <img src="icon-192.png" alt="" width="56" height="56">
     <span class="muted small">Babyphone</span>
@@ -224,6 +296,7 @@ input[type=text]{
       <span class="sub">Écoute, image et alertes</span>
     </button>
   </div>
+  <button class="btn ghost" data-go="journal"><svg class="ic"><use href="#i-journal"/></svg>Journal de la nuit</button>
   <button class="btn line" id="install" hidden>Installer l’app sur ce téléphone</button>
   <p id="cfg-warn" class="warn small" hidden>La configuration Firebase n’est pas renseignée. Remplacez FIREBASE_CONFIG au début du script.</p>
 </section>
@@ -280,6 +353,15 @@ input[type=text]{
   </div>
 </section>
 
+<section id="journal" class="screen narrow" hidden>
+  <div class="topbar">
+    <button class="icon-btn" data-back aria-label="Retour"><svg class="ic"><use href="#i-back"/></svg></button>
+    <h2>Journal de la nuit</h2>
+    <span style="width:48px"></span>
+  </div>
+  <div id="journal-home" class="journal"></div>
+</section>
+
 <section id="parent-join" class="screen narrow" hidden>
   <div class="topbar">
     <button class="icon-btn" data-back aria-label="Retour"><svg class="ic"><use href="#i-back"/></svg></button>
@@ -298,70 +380,98 @@ input[type=text]{
     <div class="pill" id="p-status"><span class="dot"></span><span id="p-status-text">Connexion…</span></div>
     <button class="pill-btn" id="p-stop"><svg class="ic"><use href="#i-stop"/></svg>Arrêter</button>
   </div>
-  <div class="p-grid">
-    <div class="stage" id="stage">
-      <video id="remote" playsinline autoplay></video>
-      <div class="placeholder"><svg class="ic"><use href="#i-moon"/></svg><span>Son seul, pas d’image</span></div>
-      <div class="banners">
-        <div class="alert" id="alert" hidden><svg class="ic"><use href="#i-bell"/></svg><span id="alert-text">Bruit détecté</span></div>
-        <div class="alert sys" id="sysalert" role="alert" hidden><svg class="ic"><use href="#i-bell"/></svg><span id="sysalert-text"></span></div>
-      </div>
-      <button class="icon-btn fs" id="fs" aria-label="Plein écran"><svg class="ic"><use href="#i-expand"/></svg></button>
+
+  <div class="tab" id="tab-live">
+    <div class="hero" id="hero" role="status" aria-live="polite">
+      <span class="hero-ic"><svg class="ic"><use href="#i-moon"/></svg></span>
+      <div><strong id="hero-title">Connexion en cours…</strong><span class="muted small" id="hero-sub"></span></div>
     </div>
-    <div class="side">
-      <button class="btn talk" id="talk" disabled><svg class="ic"><use href="#i-mic"/></svg><span id="talk-label">Maintenir pour parler à bébé</span></button>
-      <button class="btn ghost" id="ready-open"><svg class="ic"><use href="#i-check"/></svg>Vérifier avant la nuit</button>
-      <div class="card" id="ly-card">
-        <div class="row-between"><h3>Berceuse</h3><span class="muted small" id="ly-info">arrêtée</span></div>
-        <div class="chips" role="radiogroup" aria-label="Son de la berceuse">
-          <label><input type="radio" name="lysound" value="box" checked><span>Boîte à musique</span></label>
-          <label><input type="radio" name="lysound" value="white"><span>Bruit blanc</span></label>
-          <label><input type="radio" name="lysound" value="pink"><span>Bruit rose</span></label>
-          <label><input type="radio" name="lysound" value="waves"><span>Vagues</span></label>
-          <label><input type="radio" name="lysound" value="heart"><span>Cœur</span></label>
+    <div class="p-grid">
+      <div class="stage" id="stage">
+        <video id="remote" playsinline autoplay></video>
+        <div class="placeholder"><svg class="ic"><use href="#i-moon"/></svg><span>Son seul, pas d’image</span></div>
+        <div class="banners">
+          <div class="alert" id="alert" hidden><svg class="ic"><use href="#i-bell"/></svg><span id="alert-text">Bruit détecté</span></div>
+          <div class="alert sys" id="sysalert" role="alert" hidden><svg class="ic"><use href="#i-bell"/></svg><span id="sysalert-text"></span></div>
         </div>
-        <div>
-          <div class="row-between"><span>Volume</span></div>
-          <input type="range" id="ly-vol" min="5" max="100" value="40" aria-label="Volume de la berceuse">
-        </div>
-        <div class="chips" role="radiogroup" aria-label="Durée">
-          <label><input type="radio" name="lytimer" value="15"><span>15 min</span></label>
-          <label><input type="radio" name="lytimer" value="30" checked><span>30 min</span></label>
-          <label><input type="radio" name="lytimer" value="60"><span>1 h</span></label>
-          <label><input type="radio" name="lytimer" value="0"><span>Continu</span></label>
-        </div>
-        <button class="btn" id="ly-toggle"><svg class="ic"><use href="#i-play"/></svg><span id="ly-toggle-label">Lancer sur le téléphone de bébé</span></button>
+        <button class="icon-btn fs" id="fs" aria-label="Plein écran"><svg class="ic"><use href="#i-expand"/></svg></button>
       </div>
-      <div class="card">
-        <div class="row-between"><h3>Son des 30 dernières secondes</h3></div>
-        <canvas class="spark" id="spark" aria-label="Historique du niveau sonore"></canvas>
-        <p class="muted small">Dernier bruit : <strong id="last" style="color:var(--text)">aucun</strong></p>
-        <p class="muted small" id="thr-info">Calibrage du bruit de fond…</p>
-      </div>
-      <div class="card">
-        <h3>Téléphone de bébé</h3>
-        <div class="kv"><span>Connexion</span><b class="v" id="h-conn">…</b></div>
-        <div class="kv"><span>Liaison</span><b class="v" id="h-route">—</b></div>
-        <div class="kv"><span>Batterie</span><b class="v" id="h-batt">inconnue</b></div>
-        <div class="kv"><span>Dernier signe de vie</span><b class="v" id="h-beat">—</b></div>
-      </div>
-      <div class="card">
-        <div>
-          <div class="row-between"><span>Sensibilité</span><span class="muted small" id="sens-val"></span></div>
-          <input type="range" id="sens" min="1" max="100" value="70" aria-label="Sensibilité">
+      <div class="side">
+        <button class="btn talk" id="talk" disabled><svg class="ic"><use href="#i-mic"/></svg><span id="talk-label">Maintenir pour parler à bébé</span></button>
+        <div class="card">
+          <div class="row-between"><h3>Son des 30 dernières secondes</h3></div>
+          <canvas class="spark" id="spark" aria-label="Historique du niveau sonore"></canvas>
+          <p class="muted small">Dernier bruit : <strong id="last" style="color:var(--text)">aucun</strong></p>
+          <p class="muted small" id="thr-info">Calibrage du bruit de fond…</p>
         </div>
-        <label class="switch-row"><span>Écouter en direct</span><input type="checkbox" role="switch" id="opt-listen" checked><span class="switch"></span></label>
-        <label class="switch-row"><span>Bip et vibration en cas de bruit</span><input type="checkbox" role="switch" id="opt-beep" checked><span class="switch"></span></label>
-        <label class="switch-row"><span>Alertes progressives : douces, puis plus fortes si ça dure</span><input type="checkbox" role="switch" id="opt-prog" checked><span class="switch"></span></label>
-        <label class="switch-row"><span>Seuil automatique, adapté au bruit de fond</span><input type="checkbox" role="switch" id="opt-auto" checked><span class="switch"></span></label>
-        <label class="switch-row"><span>Alerter si bébé se déconnecte ou si sa batterie est faible</span><input type="checkbox" role="switch" id="opt-sys" checked><span class="switch"></span></label>
       </div>
     </div>
   </div>
+
+  <div class="tab narrow" id="tab-ly" hidden>
+    <div class="card" id="ly-card">
+      <div class="row-between"><h3>Berceuse</h3><span class="muted small" id="ly-info">arrêtée</span></div>
+      <p class="muted small">Le son est joué par le téléphone de bébé.</p>
+      <div class="chips" role="radiogroup" aria-label="Son de la berceuse">
+        <label><input type="radio" name="lysound" value="box" checked><span>Boîte à musique</span></label>
+        <label><input type="radio" name="lysound" value="white"><span>Bruit blanc</span></label>
+        <label><input type="radio" name="lysound" value="pink"><span>Bruit rose</span></label>
+        <label><input type="radio" name="lysound" value="waves"><span>Vagues</span></label>
+        <label><input type="radio" name="lysound" value="heart"><span>Cœur</span></label>
+      </div>
+      <div>
+        <div class="row-between"><span>Volume</span></div>
+        <input type="range" id="ly-vol" min="5" max="100" value="40" aria-label="Volume de la berceuse">
+      </div>
+      <div class="chips" role="radiogroup" aria-label="Durée">
+        <label><input type="radio" name="lytimer" value="15"><span>15 min</span></label>
+        <label><input type="radio" name="lytimer" value="30" checked><span>30 min</span></label>
+        <label><input type="radio" name="lytimer" value="60"><span>1 h</span></label>
+        <label><input type="radio" name="lytimer" value="0"><span>Continu</span></label>
+      </div>
+      <button class="btn" id="ly-toggle"><svg class="ic"><use href="#i-play"/></svg><span id="ly-toggle-label">Lancer sur le téléphone de bébé</span></button>
+    </div>
+  </div>
+
+  <div class="tab narrow" id="tab-journal" hidden>
+    <div class="journal" id="journal-live"></div>
+  </div>
+
+  <div class="tab narrow" id="tab-state" hidden>
+    <button class="btn ghost" id="ready-open"><svg class="ic"><use href="#i-check"/></svg>Vérifier avant la nuit</button>
+    <div class="card">
+      <h3>Téléphone de bébé</h3>
+      <div class="kv"><span>Connexion</span><b class="v" id="h-conn">…</b></div>
+      <div class="kv"><span>Liaison</span><b class="v" id="h-route">—</b></div>
+      <div class="kv"><span>Batterie</span><b class="v" id="h-batt">inconnue</b></div>
+      <div class="kv"><span>Dernier signe de vie</span><b class="v" id="h-beat">—</b></div>
+    </div>
+    <div class="card">
+      <div>
+        <div class="row-between"><span>Sensibilité</span><span class="muted small" id="sens-val"></span></div>
+        <input type="range" id="sens" min="1" max="100" value="70" aria-label="Sensibilité">
+      </div>
+      <label class="switch-row"><span>Écouter en direct</span><input type="checkbox" role="switch" id="opt-listen" checked><span class="switch"></span></label>
+      <label class="switch-row"><span>Bip et vibration en cas de bruit</span><input type="checkbox" role="switch" id="opt-beep" checked><span class="switch"></span></label>
+      <label class="switch-row"><span>Alertes progressives : douces, puis plus fortes si ça dure</span><input type="checkbox" role="switch" id="opt-prog" checked><span class="switch"></span></label>
+      <label class="switch-row"><span>Seuil automatique, adapté au bruit de fond</span><input type="checkbox" role="switch" id="opt-auto" checked><span class="switch"></span></label>
+      <label class="switch-row"><span>Alerter si bébé se déconnecte ou si sa batterie est faible</span><input type="checkbox" role="switch" id="opt-sys" checked><span class="switch"></span></label>
+    </div>
+  </div>
+
+  <nav class="tabbar" aria-label="Sections">
+    <div class="in" id="tabbar">
+      <button data-tab="live" class="on" aria-current="page"><svg class="ic"><use href="#i-ear"/></svg><span>Direct</span></button>
+      <button data-tab="ly"><svg class="ic"><use href="#i-moon"/></svg><span>Berceuse</span></button>
+      <button data-tab="journal"><svg class="ic"><use href="#i-journal"/></svg><span>Journal</span></button>
+      <button data-tab="state"><svg class="ic"><use href="#i-sliders"/></svg><span>Réglages</span></button>
+    </div>
+  </nav>
 </section>
 
 </div>
 
+<button id="gbanner" hidden><svg class="ic"><use href="#i-bell"/></svg><span id="gbanner-text"></span></button>
 <div id="black" hidden role="button" aria-label="Quitter l’écran noir"></div>
 
 <div id="scan" hidden>
@@ -435,7 +545,12 @@ const LY_NAMES = { box: "Boîte à musique", white: "Bruit blanc", pink: "Bruit 
 
 const $ = id => document.getElementById(id);
 const screens = [...document.querySelectorAll(".screen")];
-const show = id => { screens.forEach(s => s.hidden = s.id !== id); window.scrollTo(0, 0); };
+const show = id => {
+  screens.forEach(s => s.hidden = s.id !== id);
+  document.body.classList.toggle("has-tabbar", id === "parent-live");
+  window.scrollTo(0, 0);
+  if (id === "journal") renderJournals();
+};
 document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => show(b.dataset.go));
 document.querySelectorAll("[data-back]").forEach(b => b.onclick = () => show("home"));
 
@@ -854,6 +969,8 @@ let pCode, pPc = null, pSid, pUnsubs = [], stopMeterP, retryTimer, wantParent = 
 let loudSince = 0, alertUntil = 0, lastBeep = 0, epStart = 0;
 let baseline = null, secBuf = [], secAcc = 0, secN = 0, supUntil = 0, talkUntil = 0;
 let readyPeak = 0, readyTested = false, readyTimer = null, pBatt = null, lyKey = null;
+let alertOn = false, gNoiseText = "", gSysText = "", sysTop = "", heroKey = "";
+let curNoise = null, curLy = null, curTalk = null, curWatch = null, watchTimer = null; const sysEvs = {};
 const pct = (arr, p) => { const a = [...arr].sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(p * a.length))]; };
 function resetCalib(ms = 15000) { secBuf = []; secAcc = 0; secN = 0; baseline = null; supUntil = Date.now() + ms; updateThrInfo(); }
 // Seuil de bruit : automatique (relatif au bruit de fond) ou manuel (fixe)
@@ -943,25 +1060,33 @@ function onLevel(rms) {
     if (now - loudSince > 1200) {
       if (now >= alertUntil) {
         epStart = now; lastBeep = 0;
+        curNoise = jAdd({ type: "noise", t: now, d: 0, lv: 1, pk: rms });
         $("last").textContent = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
       }
       alertUntil = now + 8000;
     }
   } else loudSince = 0;
   const on = now < alertUntil;
-  if (!on) epStart = 0;
+  if (!on) {
+    epStart = 0; gNoiseText = "";
+    if (curNoise) { jEnd(curNoise, Math.max(curNoise.t + 1000, alertUntil - 8000)); curNoise = null; }
+  }
+  alertOn = on;
   const d = epStart ? now - epStart : 0, lv = d > 45000 ? 3 : d > 15000 ? 2 : 1;
   $("alert").hidden = !on;
   document.body.classList.toggle("alerting", on);
   if (on) {
     $("alert-text").textContent = lv <= 1 ? "Bruit détecté" : "Bruit continu depuis " + fmtDur(d);
     $("alert").classList.toggle("l3", lv >= 3);
+    gNoiseText = $("alert-text").textContent;
+    if (curNoise) { curNoise.lv = Math.max(curNoise.lv, lv); curNoise.pk = Math.max(curNoise.pk, rms); jTouch(curNoise); }
     if ($("opt-beep").checked && now >= talkUntil) {
       const prog = $("opt-prog").checked;
       const every = !prog ? 2500 : lv === 1 ? 1e9 : lv === 2 ? 3000 : 1500;
       if (lastBeep === 0 || now - lastBeep > every) { alarm(prog ? lv : 2); lastBeep = now; }
     }
   }
+  updateHero(); updateGBanner();
 }
 
 /* Surveillance de la liaison : connexion, son reçu, signes de vie, batterie */
@@ -992,11 +1117,20 @@ function renderHealth(st) {
   } else setKv("h-beat", "—", "");
 }
 function handleProblems(list, st) {
+  const nowT = Date.now(), present = {};
+  list.forEach(p => {
+    present[p.k] = true;
+    if (!wantParent) return;
+    if (!sysEvs[p.k]) sysEvs[p.k] = jAdd({ type: "sys", k: p.k, t: nowT, d: 0, tx: p.t });
+    else { sysEvs[p.k].tx = p.t; jTouch(sysEvs[p.k]); }
+  });
+  for (const k in sysEvs) if (!present[k]) { jEnd(sysEvs[k]); delete sysEvs[k]; }
   list.sort((a, b) => b.sev - a.sev);
   const key = list.map(p => p.k).join(",");
   const on = list.length > 0 && $("opt-sys").checked;
   $("sysalert").hidden = !on;
   if (on) $("sysalert-text").textContent = list[0].t + (list.length > 1 ? ` (+${list.length - 1})` : "");
+  gSysText = on ? $("sysalert-text").textContent : ""; sysTop = list.length ? list[0].t : "";
   if (key !== prevKey) { lastWarn = 0; prevKey = key; }
   const now = Date.now();
   if (on && now - lastWarn > (list[0].sev > 1 ? 6000 : 30000)) {
@@ -1005,6 +1139,7 @@ function handleProblems(list, st) {
     lastWarn = now;
   }
   renderHealth(st);
+  updateHero(); updateGBanner();
 }
 async function watchdog() {
   if (!wantParent || wdBusy) return;
@@ -1043,6 +1178,221 @@ async function watchdog() {
 }
 setInterval(watchdog, 2000);
 
+/* ---------- Journal de la nuit (enregistré sur ce téléphone) ---------- */
+const J = (() => {
+  const j = store.get("journal", null) || {}, cut = Date.now() - 21 * 864e5;
+  j.events = (j.events || []).filter(e => e.t > cut).map(e => ({ ...e, o: 0 }));
+  j.watch = (j.watch || []).filter(w => w.t > cut && w.d >= 5000).map(w => ({ ...w, o: 0 }));
+  return j;
+})();
+let jTimer = null, jSel = null, jConfirm = false;
+function saveJ(now) {
+  if (now) { clearTimeout(jTimer); jTimer = null; store.set("journal", J); return; }
+  if (!jTimer) jTimer = setTimeout(() => { jTimer = null; store.set("journal", J); }, 3000);
+}
+function jAdd(ev) { ev.o = 1; J.events.push(ev); if (J.events.length > 3000) J.events.shift(); saveJ(); return ev; }
+function jTouch(ev) { if (ev) { ev.d = Date.now() - ev.t; saveJ(); } }
+function jEnd(ev, endT) { if (!ev) return; ev.d = Math.max(0, (endT || Date.now()) - ev.t); ev.o = 0; saveJ(); }
+function jWatchStart() {
+  if (curWatch) return;
+  curWatch = { t: Date.now(), d: 0, o: 1 }; J.watch.push(curWatch); saveJ();
+  clearInterval(watchTimer); watchTimer = setInterval(() => jTouch(curWatch), 10000);
+}
+function jFlush() {
+  if (curNoise) { jEnd(curNoise); curNoise = null; }
+  for (const k in sysEvs) { jEnd(sysEvs[k]); delete sysEvs[k]; }
+  [curLy, curTalk].forEach(e => e && jEnd(e)); curLy = curTalk = null;
+  if (curWatch) { jEnd(curWatch); if (curWatch.d < 5000) J.watch = J.watch.filter(w => w !== curWatch); curWatch = null; }
+  clearInterval(watchTimer);
+  saveJ(true);
+}
+window.addEventListener("pagehide", jFlush);
+
+const pad2 = n => String(n).padStart(2, "0");
+const hm = t => { const d = new Date(t); return pad2(d.getHours()) + ":" + pad2(d.getMinutes()); };
+function dur(ms) {
+  const s = Math.round(ms / 1000);
+  if (s < 60) return s + " s";
+  const m = Math.round(s / 60);
+  return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + pad2(m % 60);
+}
+const nightKey = t => { const d = new Date(t - 12 * 3600e3); return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); };
+function nightKeys() {
+  return [...new Set([...J.events.map(e => nightKey(e.t)), ...J.watch.map(w => nightKey(w.t))])].sort().reverse();
+}
+function nightLabel(key) {
+  const [y, m, d] = key.split("-").map(Number), a = new Date(y, m - 1, d), b = new Date(y, m - 1, d + 1);
+  const mo = x => x.toLocaleDateString("fr-FR", { month: "long" });
+  return "Nuit du " + a.getDate() + (mo(a) !== mo(b) ? " " + mo(a) : "") + " au " + b.getDate() + " " + mo(b);
+}
+function longestCalm(S) {
+  let best = 0;
+  S.wch.forEach(w => {
+    const a = w.t, b = w.t + w.d;
+    const ns = S.noise.filter(n => n.t < b && n.t + n.d > a).sort((x, y) => x.t - y.t);
+    let cur = a;
+    ns.forEach(n => { best = Math.max(best, n.t - cur); cur = Math.max(cur, n.t + n.d); });
+    best = Math.max(best, b - cur);
+  });
+  return best;
+}
+function summarize(key) {
+  const evs = J.events.filter(e => nightKey(e.t) === key), wch = J.watch.filter(w => nightKey(w.t) === key), now = Date.now();
+  [...evs, ...wch].forEach(e => { if (e.o) e.d = now - e.t; });
+  const by = t => evs.filter(e => e.type === t), sum = a => a.reduce((x, e) => x + e.d, 0);
+  const S = { key, evs, wch, noise: by("noise"), ly: by("ly"), talk: by("talk"), sys: by("sys") };
+  S.noiseMs = sum(S.noise); S.lyMs = sum(S.ly); S.watchMs = sum(wch);
+  S.longest = S.noise.reduce((m, e) => (!m || e.d > m.d ? e : m), null);
+  S.calm = longestCalm(S);
+  S.start = wch.length ? Math.min(...wch.map(w => w.t)) : null;
+  S.end = wch.length ? Math.max(...wch.map(w => w.t + w.d)) : null;
+  S.cut = S.sys.filter(e => ["conn", "audio", "beat"].includes(e.k));
+  S.batt = S.sys.filter(e => ["batt", "pbatt"].includes(e.k));
+  return S;
+}
+function headline(S) {
+  if (!S.noise.length) return "Nuit calme : aucun bruit détecté.";
+  const n = S.noise.length, calm = n <= 2 && S.noiseMs < 10 * 60000;
+  return (calm ? "Nuit plutôt calme" : "Nuit agitée") + ` : ${n} épisode${n > 1 ? "s" : ""} de bruit, ${dur(S.noiseMs)} au total.`;
+}
+const LV_WORDS = ["", "bref", "prolongé", "long"];
+function eventsFor(S) {
+  const out = [];
+  S.wch.forEach(w => {
+    out.push({ t: w.t, cls: "c-watch", title: "Surveillance démarrée" });
+    if (!w.o) out.push({ t: w.t + w.d, cls: "c-watch", title: "Surveillance arrêtée" });
+  });
+  S.noise.forEach(e => out.push({ t: e.t, cls: "c-n" + e.lv, title: "Bruit détecté", detail: dur(e.d) + " · " + LV_WORDS[e.lv] + (e.o ? " · en cours" : "") }));
+  S.ly.forEach(e => out.push({ t: e.t, cls: "c-ly", title: "Berceuse : " + (LY_NAMES[e.s] || e.s), detail: dur(e.d) + (e.o ? " · en cours" : "") }));
+  S.talk.forEach(e => out.push({ t: e.t, cls: "c-talk", title: "Vous avez parlé à bébé", detail: dur(e.d) }));
+  S.sys.forEach(e => out.push({ t: e.t, cls: "c-sys", title: e.tx || "Incident", detail: e.d >= 1000 ? dur(e.d) + (e.o ? " · en cours" : "") : "" }));
+  return out.sort((a, b) => a.t - b.t);
+}
+function timelineHTML(S) {
+  const all = [...S.evs, ...S.wch];
+  if (!all.length) return "";
+  const hf = t => { const d = new Date(t); d.setMinutes(0, 0, 0); return d.getTime(); };
+  const a = hf(Math.min(...all.map(e => e.t))), e0 = Math.max(...all.map(e => e.t + e.d));
+  let b = hf(e0) + (hf(e0) < e0 ? 3600e3 : 0);
+  if (b - a < 3600e3) b = a + 3600e3;
+  const span = b - a, pos = t => ((t - a) / span) * 100, wd = ms => Math.max(0.8, (ms / span) * 100);
+  const bar = (e, cls, title) => `<i class="tb ${cls}" style="left:${pos(e.t).toFixed(2)}%;width:${wd(e.d).toFixed(2)}%" title="${esc(title)}"></i>`;
+  const lane = (label, html) => `<div class="lane-l">${label}</div><div class="lane">${html}</div>`;
+  const step = span <= 6 * 3600e3 ? 3600e3 : span <= 12 * 3600e3 ? 2 * 3600e3 : 3 * 3600e3;
+  let ticks = "";
+  for (let t = a; t <= b; t += step) ticks += `<span style="left:${pos(t).toFixed(2)}%">${new Date(t).getHours()} h</span>`;
+  return `<div class="tl">`
+    + lane("Surveillance", S.wch.map(w => bar(w, "c-watch", "Surveillance")).join(""))
+    + lane("Bruit", S.noise.map(e => bar(e, "c-n" + e.lv, hm(e.t) + " · " + dur(e.d))).join(""))
+    + lane("Berceuse et voix", S.ly.map(e => bar(e, "c-ly", "Berceuse " + hm(e.t))).join("") + S.talk.map(e => bar(e, "c-talk", "Voix " + hm(e.t))).join(""))
+    + lane("Incidents", S.sys.map(e => bar(e, "c-sys", e.tx || "Incident")).join(""))
+    + `<div class="axis">${ticks}</div></div>`;
+}
+function journalHTML() {
+  const ks = nightKeys();
+  if (!ks.length) return `<div class="card"><h3>Journal de la nuit</h3><p class="muted">Rien d’enregistré pour l’instant. Tant que le téléphone des parents est connecté, les bruits, les berceuses et les incidents s’inscrivent ici automatiquement.</p></div>`;
+  if (!jSel || !ks.includes(jSel)) jSel = ks[0];
+  const S = summarize(jSel), i = ks.indexOf(jSel);
+  const stat = (big, label, sub) => `<div class="stat"><b>${big}</b><span>${label}</span><span>${sub}</span></div>`;
+  const items = eventsFor(S);
+  return `<div class="j-head">
+      <button class="icon-btn" data-j="prev" aria-label="Nuit précédente"${i >= ks.length - 1 ? " disabled" : ""}><svg class="ic"><use href="#i-chev-l"/></svg></button>
+      <div class="mid"><h2>${esc(nightLabel(jSel))}</h2><span class="muted small">${S.start ? "Surveillance de " + hm(S.start) + " à " + hm(S.end) + " (" + dur(S.watchMs) + ")" : "Pas de surveillance enregistrée"}</span></div>
+      <button class="icon-btn" data-j="next" aria-label="Nuit suivante"${i <= 0 ? " disabled" : ""}><svg class="ic"><use href="#i-chev-r"/></svg></button>
+    </div>
+    <p class="j-sum">${esc(headline(S))}</p>
+    <div class="j-stats">
+      ${stat(S.noise.length, "Épisodes de bruit", S.noise.length ? dur(S.noiseMs) + " au total" : "rien à signaler")}
+      ${stat(S.watchMs ? dur(S.calm) : "—", "Plus longue période calme", S.longest ? "bruit le plus long : " + dur(S.longest.d) : "")}
+      ${stat(S.ly.length, "Berceuse", S.ly.length ? dur(S.lyMs) + " au total" : "non utilisée")}
+      ${stat(S.sys.length, "Incidents", S.cut.length + " coupure" + (S.cut.length > 1 ? "s" : "") + " · " + S.batt.length + " batterie")}
+    </div>
+    <div class="card"><h3>Chronologie</h3>${timelineHTML(S)}
+      <div class="legend"><span><i class="c-n1"></i>Bruit bref</span><span><i class="c-n2"></i>prolongé</span><span><i class="c-n3"></i>long</span><span><i class="c-ly"></i>Berceuse</span><span><i class="c-talk"></i>Voix</span><span><i class="c-sys"></i>Incident</span></div>
+    </div>
+    <div class="card"><h3>Événements</h3>
+      ${items.length ? `<ul class="evlist">${items.map(x => `<li class="ev"><time>${hm(x.t)}</time><span class="dotc ${x.cls}"></span><div><b>${esc(x.title)}</b>${x.detail ? `<span class="muted small">${esc(x.detail)}</span>` : ""}</div></li>`).join("")}</ul>` : `<p class="muted">Aucun événement cette nuit-là.</p>`}
+    </div>
+    <div class="j-actions">
+      <button class="btn ghost" data-j="share"><svg class="ic"><use href="#i-share"/></svg>Partager ou copier le résumé</button>
+      <button class="btn line" data-j="clear">${jConfirm ? "Confirmer : tout effacer" : "Effacer le journal"}</button>
+    </div>`;
+}
+function journalText(key) {
+  const S = summarize(key), L = [nightLabel(key)];
+  if (S.start) L.push(`Surveillance : de ${hm(S.start)} à ${hm(S.end)} (${dur(S.watchMs)})`);
+  L.push(headline(S));
+  if (S.longest) L.push(`Bruit le plus long : ${dur(S.longest.d)} à ${hm(S.longest.t)}`);
+  if (S.watchMs) L.push(`Plus longue période calme : ${dur(S.calm)}`);
+  if (S.ly.length) L.push(`Berceuse : ${S.ly.length} fois, ${dur(S.lyMs)} au total`);
+  if (S.talk.length) L.push(`Voix des parents : ${S.talk.length} fois`);
+  if (S.sys.length) L.push(`Incidents : ${S.cut.length} coupure(s) de liaison, ${S.batt.length} alerte(s) de batterie`);
+  L.push("", "Détail :");
+  eventsFor(S).forEach(x => L.push(`${hm(x.t)}  ${x.title}${x.detail ? " (" + x.detail + ")" : ""}`));
+  return L.join("\n");
+}
+function renderJournals() {
+  ["journal-live", "journal-home"].forEach(id => { const el = $(id); if (el && el.offsetParent !== null) el.innerHTML = journalHTML(); });
+}
+function mountJournal(el) {
+  el.addEventListener("click", async e => {
+    const b = e.target.closest("[data-j]");
+    if (!b || b.disabled) return;
+    const a = b.dataset.j, ks = nightKeys(), i = ks.indexOf(jSel || ks[0]);
+    if (a === "prev" && ks[i + 1]) { jSel = ks[i + 1]; jConfirm = false; }
+    else if (a === "next" && ks[i - 1]) { jSel = ks[i - 1]; jConfirm = false; }
+    else if (a === "share") {
+      const txt = journalText(jSel || ks[0]);
+      if (navigator.share) { try { await navigator.share({ title: nightLabel(jSel || ks[0]), text: txt }); return; } catch {} }
+      try { await navigator.clipboard.writeText(txt); b.lastChild.textContent = "Résumé copié"; } catch { b.lastChild.textContent = "Copie impossible"; }
+      return;
+    } else if (a === "clear") {
+      if (!jConfirm) { jConfirm = true; setTimeout(() => { if (jConfirm) { jConfirm = false; renderJournals(); } }, 5000); }
+      else {
+        J.events = []; J.watch = []; jSel = null; jConfirm = false;
+        [curNoise, curLy, curTalk, ...Object.values(sysEvs)].forEach(x => x && J.events.push(x));
+        if (curWatch) J.watch.push(curWatch);
+        saveJ(true);
+      }
+    }
+    renderJournals();
+  });
+}
+mountJournal($("journal-live")); mountJournal($("journal-home"));
+setInterval(() => { if (curWatch) renderJournals(); }, 5000);
+
+/* ---------- Onglets du téléphone des parents, héros et bannière d'alerte ---------- */
+function showTab(name) {
+  ["live", "ly", "journal", "state"].forEach(t => { $("tab-" + t).hidden = t !== name; });
+  document.querySelectorAll("#tabbar button").forEach(b => {
+    const on = b.dataset.tab === name;
+    b.classList.toggle("on", on); b.setAttribute("aria-current", on ? "page" : "false");
+  });
+  if (name === "journal") renderJournals();
+  if (name === "live") requestAnimationFrame(sizeSpark);
+  window.scrollTo(0, 0);
+  updateGBanner();
+}
+document.querySelectorAll("#tabbar button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+$("gbanner").onclick = () => showTab("live");
+function updateGBanner() {
+  const txt = gSysText || gNoiseText, on = wantParent && $("tab-live").hidden && !!txt;
+  $("gbanner").hidden = !on;
+  if (on) { $("gbanner-text").textContent = txt; $("gbanner").classList.toggle("sys", !!gSysText && !gNoiseText); }
+}
+function updateHero() {
+  const st = pPc ? pPc.connectionState : "none";
+  let kind = "", title, sub = "";
+  if (alertOn) { kind = "bad"; title = $("alert-text").textContent; sub = "Bébé fait du bruit"; }
+  else if (sysTop) { kind = "warn"; title = sysTop; sub = "Vérifiez le téléphone de bébé"; }
+  else if (st !== "connected") { kind = "wait"; title = "Connexion en cours…"; }
+  else { title = "Tout est calme"; sub = $("last").textContent !== "aucun" ? "Dernier bruit à " + $("last").textContent : "Aucun bruit depuis le début"; }
+  const key = kind + "|" + title + "|" + sub;
+  if (key === heroKey) return;
+  heroKey = key;
+  $("hero").className = "hero " + kind; $("hero-title").textContent = title; $("hero-sub").textContent = sub;
+}
+
 /* ---------- Voix à distance (appui maintenu) ---------- */
 let talkTr = null, talkMic = null, talking = false, talkTok = 0;
 const talkReset = () => { $("talk").classList.remove("on"); $("talk-label").textContent = "Maintenir pour parler à bébé"; };
@@ -1063,6 +1413,7 @@ async function startTalk() {
   if (tok !== talkTok || !talking) { releaseTalkMic(); return; }
   try { await talkTr.sender.replaceTrack(talkMic.getAudioTracks()[0]); } catch {}
   $("remote").muted = true;
+  curTalk = jAdd({ type: "talk", t: Date.now(), d: 0 });
   $("talk-label").textContent = "Parlez… (relâchez pour finir)";
   set(ref(db, `babyphone/${pCode}/cmd/voice`), { on: true, n: Date.now() }).catch(() => {});
 }
@@ -1070,6 +1421,7 @@ function stopTalk() {
   if (!talking) return;
   talking = false; talkTok++;
   talkUntil = Date.now() + 3500;
+  if (curTalk) { jEnd(curTalk); curTalk = null; }
   if (talkTr) talkTr.sender.replaceTrack(null).catch(() => {});
   releaseTalkMic();
   $("remote").muted = !$("opt-listen").checked;
@@ -1207,7 +1559,12 @@ async function parentConnect(first) {
     if (v.beat !== lastBeat) { lastBeat = v.beat; lastBeatAt = Date.now(); }
     batt = v; renderHealth();
     const lk = v.ly ? v.ly.s : "";
-    if (lk !== lyKey) { if (lyKey !== null) resetCalib(15000); lyKey = lk; }
+    if (lk !== lyKey) {
+      if (lyKey !== null) resetCalib(15000);
+      if (curLy) { jEnd(curLy); curLy = null; }
+      if (lk) curLy = jAdd({ type: "ly", t: Date.now(), d: 0, s: lk });
+      lyKey = lk;
+    } else if (curLy) jTouch(curLy);
     renderLyParent();
   }));
   await set(ref(db, `babyphone/${pCode}/parent`), pSid);
@@ -1222,14 +1579,16 @@ $("join").onclick = async () => {
   ensureAudio();
   wantParent = true;
   resetCalib(15000); lyKey = null;
+  jWatchStart();
   try { navigator.getBattery().then(b => { pBatt = b; }); } catch {}
   keepAwake();
-  show("parent-live");
+  show("parent-live"); showTab("live");
   if (!(await parentConnect(true))) {
-    if (!wantParent) { releaseAwake(); show("parent-join"); }
+    if (!wantParent) { jFlush(); releaseAwake(); show("parent-join"); }
   }
 };
 $("p-stop").onclick = () => {
+  jFlush();
   wantParent = false; clearTimeout(retryTimer); cleanupParent(true); releaseAwake();
   location.hash = ""; location.reload();
 };
