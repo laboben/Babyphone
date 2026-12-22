@@ -197,6 +197,10 @@ body.has-tabbar .app{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))
 #gbanner{position:fixed; left:12px; right:12px; top:max(12px,env(safe-area-inset-top)); z-index:90; display:flex; align-items:center; gap:10px; padding:14px 16px; border-radius:18px; background:var(--bad); color:#3a0d0d; font-weight:800; text-align:left; box-shadow:0 10px 30px rgba(0,0,0,.45)}
 #gbanner.sys{background:var(--wait); color:#2b2205}
 /* Journal */
+.chk.info .chk-ic,.chk.idle .chk-ic,.chk.wait .chk-ic{background:var(--s2); color:var(--muted)}
+.chk .mini{margin-left:auto; flex:none; padding:8px 14px; min-height:40px; border-radius:999px; background:var(--s2); color:var(--text); font-weight:700; font-size:.88rem}
+.chk .mini:disabled{opacity:.5}
+.chk > div{min-width:0}
 .link-btn{background:none; color:var(--muted); text-decoration:underline; padding:6px; min-height:32px; font-size:.9rem}
 input.plain,input[type=text].plain{width:100%; min-height:52px; padding:12px 16px; border-radius:var(--r-md); border:2px solid var(--line); background:var(--bg); color:var(--text); font:600 1rem/1.3 "Nunito",system-ui,sans-serif; letter-spacing:normal; text-transform:none; text-align:left}
 input.plain:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
@@ -311,6 +315,7 @@ input.plain:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
     </button>
   </div>
   <button class="btn ghost" data-go="journal"><svg class="ic"><use href="#i-journal"/></svg>Journal de la nuit</button>
+  <button class="btn line" data-diag><svg class="ic"><use href="#i-check"/></svg>Diagnostic de l’app</button>
   <button class="btn line" id="install" hidden>Installer l’app sur ce téléphone</button>
   <p id="cfg-warn" class="warn small" hidden>La configuration Firebase n’est pas renseignée. Remplacez FIREBASE_CONFIG au début du script.</p>
 </section>
@@ -339,6 +344,7 @@ input.plain:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
   <p class="muted small">Vous pourrez couper et rallumer la caméra depuis le téléphone des parents. Posez le téléphone près du lit, branchez-le au chargeur et laissez l’app ouverte.</p>
   <button class="btn" id="baby-start">Démarrer la surveillance</button>
   <p class="err" id="baby-err" role="alert"></p>
+  <button class="link-btn" data-diag>Un souci ? Lancer le diagnostic</button>
 </section>
 
 <section id="baby-live" class="screen" hidden>
@@ -399,6 +405,7 @@ input.plain:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
   <input type="text" id="code" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD2345" aria-label="Code du babyphone">
   <button class="btn ghost" id="join">Se connecter</button>
   <p class="err" id="join-err" role="alert"></p>
+  <button class="link-btn" data-diag>Un souci ? Lancer le diagnostic</button>
 </section>
 
 <section id="parent-live" class="screen" hidden>
@@ -491,6 +498,7 @@ input.plain:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
       <label class="switch-row"><span>Seuil automatique, adapté au bruit de fond</span><input type="checkbox" role="switch" id="opt-auto" checked><span class="switch"></span></label>
       <label class="switch-row"><span>Alerter si bébé se déconnecte ou si sa batterie est faible</span><input type="checkbox" role="switch" id="opt-sys" checked><span class="switch"></span></label>
     </div>
+    <button class="btn line" data-diag><svg class="ic"><use href="#i-check"/></svg>Diagnostic de l’app</button>
   </div>
 
   <nav class="tabbar" aria-label="Sections">
@@ -515,6 +523,19 @@ input.plain:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
     <button class="icon-btn" id="scan-close" aria-label="Fermer"><svg class="ic"><use href="#i-close"/></svg></button>
   </div>
   <p class="hint" id="scan-hint">Placez le QR code dans le cadre</p>
+</div>
+
+<div id="diag-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="diag-title">
+  <div class="modal-card">
+    <div class="topbar">
+      <h2 id="diag-title">Diagnostic de l’app</h2>
+      <button class="icon-btn" id="diag-close" aria-label="Fermer"><svg class="ic"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="pill" id="diag-summary"><span class="dot"></span><span id="diag-summary-text">Vérification…</span></div>
+    <div id="diag-list"></div>
+    <button class="btn ghost" id="diag-rerun">Relancer les vérifications</button>
+    <button class="btn line" id="diag-copy">Copier le rapport</button>
+  </div>
 </div>
 
 <div id="note-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="note-title">
@@ -601,6 +622,7 @@ async function getIce() {
   return list;
 }
 
+const APP_VERSION = "v8";
 const LY_NAMES = { box: "Boîte à musique", white: "Bruit blanc", pink: "Bruit rose", waves: "Vagues", heart: "Cœur" };
 
 const $ = id => document.getElementById(id);
@@ -1107,7 +1129,7 @@ let pCode, pPc = null, pSid, pUnsubs = [], stopMeterP, retryTimer, wantParent = 
 let loudSince = 0, alertUntil = 0, lastBeep = 0, epStart = 0;
 let baseline = null, secBuf = [], secAcc = 0, secN = 0, supUntil = 0, talkUntil = 0;
 let readyPeak = 0, readyTested = false, readyTimer = null, pBatt = null, lyKey = null;
-let alertOn = false, gNoiseText = "", gSysText = "", sysTop = "", heroKey = "";
+let alertOn = false, gNoiseText = "", gSysText = "", sysTop = "", heroKey = "", noticeText = "", noticeUntil = 0;
 let vW = 0, vH = 0, baseRot = 0, manualRot = store.get("rot", 0), camInfo = null, videoTrackSeen = false, camWant = null, camWantAt = 0;
 let curNoise = null, curLy = null, curTalk = null, curWatch = null, watchTimer = null; const sysEvs = {};
 const pct = (arr, p) => { const a = [...arr].sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(p * a.length))]; };
@@ -1334,8 +1356,16 @@ function jTouch(ev) { if (ev) { ev.d = Date.now() - ev.t; saveJ(); } }
 function jEnd(ev, endT) { if (!ev) return; ev.d = Math.max(0, (endT || Date.now()) - ev.t); ev.o = 0; saveJ(); }
 function jWatchStart() {
   if (curWatch) return;
-  curWatch = { t: Date.now(), d: 0, o: 1 }; J.watch.push(curWatch); saveJ();
-  clearInterval(watchTimer); watchTimer = setInterval(() => jTouch(curWatch), 10000);
+  const now = Date.now(), prev = store.get("alive", null);
+  // l'app s'est arrêtée sans fermeture normale (plantage, fermeture par Android) : on le note
+  if (prev && prev.watching && now - prev.t > 120000 && now - prev.t < 12 * 3600e3) {
+    const ev = jAdd({ type: "sys", k: "sleep", t: prev.t, d: 0, tx: "Surveillance interrompue : app fermée ou redémarrée" });
+    jEnd(ev, now);
+  }
+  curWatch = { t: now, d: 0, o: 1 }; J.watch.push(curWatch); saveJ();
+  store.set("alive", { t: now, watching: true });
+  clearInterval(watchTimer);
+  watchTimer = setInterval(() => { jTouch(curWatch); store.set("alive", { t: Date.now(), watching: true }); }, 10000);
 }
 function jFlush() {
   if (curNoise) { jEnd(curNoise); curNoise = null; }
@@ -1343,6 +1373,7 @@ function jFlush() {
   [curLy, curTalk].forEach(e => e && jEnd(e)); curLy = curTalk = null;
   if (curWatch) { jEnd(curWatch); if (curWatch.d < 5000) J.watch = J.watch.filter(w => w !== curWatch); curWatch = null; }
   clearInterval(watchTimer);
+  store.set("alive", { t: Date.now(), watching: false });
   saveJ(true);
 }
 window.addEventListener("pagehide", jFlush);
@@ -1366,9 +1397,10 @@ function nightLabel(key) {
 }
 function longestCalm(S) {
   let best = 0;
+  const blk = [...S.noise, ...S.sys.filter(e => ["conn", "audio", "beat", "sleep"].includes(e.k))];   // périodes non surveillées ou bruyantes
   S.wch.forEach(w => {
     const a = w.t, b = w.t + w.d;
-    const ns = S.noise.filter(n => n.t < b && n.t + n.d > a).sort((x, y) => x.t - y.t);
+    const ns = blk.filter(n => n.t < b && n.t + n.d > a).sort((x, y) => x.t - y.t);
     let cur = a;
     ns.forEach(n => { best = Math.max(best, n.t - cur); cur = Math.max(cur, n.t + n.d); });
     best = Math.max(best, b - cur);
@@ -1385,11 +1417,15 @@ function summarize(key) {
   S.calm = longestCalm(S);
   S.start = wch.length ? Math.min(...wch.map(w => w.t)) : null;
   S.end = wch.length ? Math.max(...wch.map(w => w.t + w.d)) : null;
-  S.cut = S.sys.filter(e => ["conn", "audio", "beat"].includes(e.k));
+  S.cut = S.sys.filter(e => ["conn", "audio", "beat", "sleep"].includes(e.k));
   S.batt = S.sys.filter(e => ["batt", "pbatt"].includes(e.k));
   return S;
 }
 function headline(S) {
+  const sl = S.sys.filter(e => e.k === "sleep");
+  return headlineBase(S) + (sl.length ? ` Attention : la surveillance a été interrompue ${dur(sl.reduce((a, e) => a + e.d, 0))} (veille du téléphone).` : "");
+}
+function headlineBase(S) {
   if (!S.noise.length) return "Nuit calme : aucun bruit détecté.";
   const n = S.noise.length, calm = n <= 2 && S.noiseMs < 10 * 60000;
   return (calm ? "Nuit plutôt calme" : "Nuit agitée") + ` : ${n} épisode${n > 1 ? "s" : ""} de bruit, ${dur(S.noiseMs)} au total.`;
@@ -1623,6 +1659,7 @@ function updateHero() {
   let kind = "", title, sub = "";
   if (alertOn) { kind = "bad"; title = $("alert-text").textContent; sub = "Bébé fait du bruit"; }
   else if (sysTop) { kind = "warn"; title = sysTop; sub = "Vérifiez le téléphone de bébé"; }
+  else if (Date.now() < noticeUntil) { kind = "warn"; title = noticeText; sub = "Le téléphone des parents s’était endormi"; }
   else if (st !== "connected") { kind = "wait"; title = "Connexion en cours…"; }
   else { title = "Tout est calme"; sub = $("last").textContent !== "aucun" ? "Dernier bruit à " + $("last").textContent : "Aucun bruit depuis le début"; }
   const key = kind + "|" + title + "|" + sub;
@@ -1840,6 +1877,187 @@ $("p-stop").onclick = () => {
   jFlush();
   wantParent = false; clearTimeout(retryTimer); cleanupParent(true); releaseAwake();
   location.hash = ""; location.reload();
+};
+
+/* ---------- Détection de mise en veille du téléphone des parents ---------- */
+let lastTick = Date.now(), hiddenAt = 0;
+function logGap(k, t, gap, tx) {
+  const ev = jAdd({ type: "sys", k, t, d: 0, tx });
+  jEnd(ev, t + gap);
+  if (k === "sleep") {
+    noticeText = "Surveillance interrompue pendant " + dur(gap); noticeUntil = Date.now() + 120000;
+    toast(noticeText); updateHero();
+  }
+}
+function checkResume() {
+  const now = Date.now(), gap = now - lastTick, hid = hiddenAt ? now - hiddenAt : 0;
+  // si l'app est passée en arrière-plan pendant le trou, Chrome a pu espacer les minuteurs jusqu'à 1 minute : seuil plus large
+  const limit = (document.hidden || hiddenAt) ? 90000 : 20000;
+  if (wantParent) {
+    if (gap > limit) logGap("sleep", lastTick, gap, "Surveillance interrompue : le téléphone des parents s’est endormi");
+    else if (!document.hidden && hid > 60000) logGap("bg", hiddenAt, hid, "App en arrière-plan");
+  }
+  lastTick = now;
+  if (!document.hidden) hiddenAt = 0;
+}
+setInterval(checkResume, 1000);
+document.addEventListener("visibilitychange", () => { if (document.hidden) hiddenAt = Date.now(); checkResume(); });
+
+/* ---------- Diagnostic de l'app ---------- */
+const R = (state, detail) => ({ state, detail });
+async function gatherCandidate(iceServers, typ, ms) {
+  const pc = new RTCPeerConnection({ iceServers, iceTransportPolicy: typ === "relay" ? "relay" : "all" });
+  try {
+    const found = new Promise(res => {
+      const to = setTimeout(() => res(false), ms);
+      pc.onicecandidate = e => { if (e.candidate && e.candidate.candidate.includes("typ " + typ)) { clearTimeout(to); res(true); } };
+    });
+    pc.createDataChannel("d");
+    await pc.setLocalDescription(await pc.createOffer());
+    return await found;
+  } finally { try { pc.close(); } catch {} }
+}
+function serverOffset() {
+  return new Promise(res => {
+    const to = setTimeout(() => res(null), 5000);
+    let un = null;
+    un = onValue(ref(db, ".info/serverTimeOffset"), sn => { clearTimeout(to); setTimeout(() => un && un(), 0); res(sn.val()); });
+  });
+}
+async function testFirebase() {
+  if (!configured) return R("bad", "Configuration Firebase manquante dans index.html");
+  if (!(await authReady)) return R("bad", "Connexion anonyme refusée : activez « Anonyme » dans Authentication > Méthode de connexion");
+  const t0 = performance.now(), code = "DG" + rand(6), room = ref(db, "babyphone/" + code), uid = auth.currentUser.uid;
+  try {
+    await update(room, { created: Date.now(), owner: uid });
+    const back = (await get(ref(db, `babyphone/${code}/owner`))).val();
+    await remove(room);
+    const ms = Math.round(performance.now() - t0);
+    return back === uid ? R(ms > 2500 ? "warn" : "ok", `Écriture, lecture et suppression réussies (${ms} ms)${ms > 2500 ? " : réseau lent" : ""}`) : R("warn", "Lecture incohérente après écriture");
+  } catch { return R("bad", "Refusé par la base : publiez les règles (firebase-rules.json) et activez l’authentification anonyme"); }
+}
+async function testClock() {
+  if (!configured || !(await authReady)) return R("info", "Non testé (Firebase indisponible)");
+  const off = await serverOffset();
+  if (off == null) return R("warn", "Impossible de comparer avec l’heure du serveur");
+  const m = Math.round(Math.abs(off) / 60000);
+  return Math.abs(off) > 60000 ? R("bad", `Décalée d’environ ${m} min : les heures du journal seront fausses`) : R("ok", "À l’heure");
+}
+async function testRelay() {
+  const ice = await getIce(), turns = ice.filter(x => [].concat(x.urls).some(u => /^turns?:/.test(u)));
+  if (!turns.length) return R("warn", TURN.metered.app ? "Identifiants du relais non obtenus : vérifiez le nom et la clé Metered" : "Aucun serveur de relais configuré");
+  const ok = await gatherCandidate(turns, "relay", 6000);
+  return ok ? R("ok", `Relais joignable (${turns.length} adresse${turns.length > 1 ? "s" : ""})`) : R("bad", "Le relais ne répond pas : vérifiez le nom de domaine et la clé Metered");
+}
+async function testMic() {
+  let st;
+  try { st = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (e) { return R("bad", e.name === "NotAllowedError" ? "Autorisation refusée : autorisez le micro dans Chrome" : "Aucun micro utilisable (" + (e.name || "erreur") + ")"); }
+  let max = 0;
+  const stop = meter(st, r => { max = Math.max(max, r); });
+  await new Promise(r => setTimeout(r, 1800));
+  stop(); st.getTracks().forEach(t => t.stop());
+  return max > 0.003 ? R("ok", "Fonctionne · niveau maximal " + Math.round(vis(max) * 100) + " %") : R("warn", "Autorisé, mais aucun son capté : parlez pendant le test ou vérifiez le micro");
+}
+async function testCam() {
+  let st;
+  try { st = await navigator.mediaDevices.getUserMedia({ video: true }); }
+  catch (e) { return R("bad", e.name === "NotAllowedError" ? "Autorisation refusée : autorisez la caméra dans Chrome" : e.name === "NotFoundError" ? "Aucune caméra trouvée" : "Erreur : " + e.name); }
+  const set0 = st.getVideoTracks()[0].getSettings(); st.getTracks().forEach(t => t.stop());
+  let n = 0; try { n = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput").length; } catch {}
+  return R("ok", `Fonctionne · ${set0.width || "?"}×${set0.height || "?"} · ${n} caméra${n > 1 ? "s" : ""}`);
+}
+async function testSound() {
+  ensureAudio(); alarm(1);
+  return R("ok", "Carillon joué" + (navigator.vibrate ? " avec une vibration" : ", vibration non disponible") + " : vous devez l’entendre. Sinon, montez le volume multimédia.");
+}
+const DIAG = [
+  { id: "ver", label: "Version de l’app", auto: true, run: async () => R("info", APP_VERSION) },
+  { id: "secure", label: "Page sécurisée (HTTPS)", auto: true, run: async () => isSecureContext ? R("ok", "Oui") : R("bad", "Non : micro, caméra et écran allumé seront bloqués. Ouvrez la page en https://") },
+  { id: "net", label: "Connexion internet", auto: true, run: async () => { const c = navigator.connection, inf = c && c.effectiveType ? " · réseau " + c.effectiveType : ""; return navigator.onLine ? R("ok", "En ligne" + inf) : R("bad", "Hors ligne"); } },
+  { id: "fb", label: "Base de données Firebase", auto: true, run: testFirebase },
+  { id: "clock", label: "Heure du téléphone", auto: true, run: testClock },
+  { id: "relay", label: "Serveur de relais (TURN)", auto: true, run: testRelay },
+  { id: "direct", label: "Connexion directe (STUN)", auto: true, run: async () => (await gatherCandidate(ICE, "srflx", 4000)) ? R("ok", "Adresse publique obtenue") : R("warn", "Pas d’adresse publique : seul le relais fonctionnera entre deux réseaux") },
+  { id: "install", label: "App installée", auto: true, run: async () => (matchMedia("(display-mode: standalone)").matches || navigator.standalone) ? R("ok", "Oui, en plein écran") : R("warn", "Utilisée dans le navigateur : installez-la depuis le menu de Chrome") },
+  { id: "sw", label: "Mode hors ligne (cache)", auto: true, run: async () => "serviceWorker" in navigator && navigator.serviceWorker.controller ? R("ok", "Actif") : R("warn", "Pas encore actif : fermez et rouvrez l’app une fois") },
+  { id: "wake", label: "Écran maintenu allumé", auto: true, run: async () => {
+    if (!("wakeLock" in navigator)) return R("warn", "Non pris en charge : l’écran pourra se verrouiller");
+    try { const w = await navigator.wakeLock.request("screen"); await w.release(); return R("ok", "Disponible"); } catch (e) { return R("warn", "Refusé (" + (e.name || "erreur") + ")"); }
+  } },
+  { id: "motion", label: "Capteur d’orientation", auto: true, run: () => new Promise(res => {
+    let got = false;
+    const h = e => { const a = e.accelerationIncludingGravity; if (a && a.x != null) got = true; };
+    window.addEventListener("devicemotion", h);
+    setTimeout(() => { window.removeEventListener("devicemotion", h); res(got ? R("ok", "Détecté") : R("warn", "Absent : utilisez le bouton Pivoter pour redresser l’image")); }, 1500);
+  }) },
+  { id: "battery", label: "Batterie", auto: true, run: async () => {
+    if (!navigator.getBattery) return R("info", "Niveau non disponible sur ce navigateur");
+    const b = await navigator.getBattery();
+    return R("ok", Math.round(b.level * 100) + " %" + (b.charging ? " · en charge" : " · pas en charge"));
+  } },
+  { id: "qr", label: "Lecture de QR code", auto: true, run: async () => {
+    let bd = false;
+    if ("BarcodeDetector" in window) { try { bd = (await BarcodeDetector.getSupportedFormats()).includes("qr_code"); } catch {} }
+    if (bd) return R("ok", "Lecteur intégré au navigateur");
+    try { await loadJsQR(); return R("ok", "Lecteur de secours chargé"); } catch { return R("warn", "Lecteur indisponible : saisissez le code à la main"); }
+  } },
+  { id: "store", label: "Stockage des réglages", auto: true, run: async () => {
+    try { localStorage.setItem("bb.t", "1"); localStorage.removeItem("bb.t"); } catch { return R("bad", "Stockage bloqué : réglages et journal ne seront pas gardés"); }
+    return R("ok", `Disponible · journal : ${Math.round(JSON.stringify(J).length / 1024)} Ko`);
+  } },
+  { id: "batopt", label: "Veille d’Android", auto: true, run: async () => R("info", "Pour une nuit fiable : Réglages Android > Applications > Chrome > Batterie > « Sans restriction ». Gardez l’écran allumé et le téléphone branché.") },
+  { id: "mic", label: "Micro", auto: false, run: testMic },
+  { id: "cam", label: "Caméra", auto: false, run: testCam },
+  { id: "sound", label: "Son et vibration", auto: false, run: testSound },
+];
+let diagRes = {}, diagBusy = false;
+const D_ICON = { ok: "✓", warn: "!", bad: "✕", wait: "…", info: "i", idle: "–" };
+function diagSummary() {
+  const rs = DIAG.map(d => diagRes[d.id]).filter(Boolean);
+  const bad = rs.filter(r => r.state === "bad").length, warn = rs.filter(r => r.state === "warn").length, waiting = rs.some(r => r.state === "wait");
+  const untested = DIAG.some(d => !d.auto && !diagRes[d.id]);
+  if (waiting) return ["", "Vérification en cours…"];
+  if (bad) return ["bad", bad + " problème" + (bad > 1 ? "s" : "") + " à corriger"];
+  if (warn) return ["", warn + " point" + (warn > 1 ? "s" : "") + " à vérifier"];
+  return ["ok", untested ? "Vérifications rapides réussies" : "Tout fonctionne"];
+}
+function renderDiag() {
+  $("diag-list").innerHTML = DIAG.map(d => {
+    const r = diagRes[d.id] || R("idle", "Touchez « Tester »");
+    const btn = !d.auto && r.state !== "wait" ? `<button class="mini" data-d="${d.id}"${diagBusy ? " disabled" : ""}>${diagRes[d.id] ? "Refaire" : "Tester"}</button>` : "";
+    return `<div class="chk ${r.state}"><span class="chk-ic">${D_ICON[r.state] || "–"}</span><div><b>${esc(d.label)}</b><span class="muted small">${esc(r.detail)}</span></div>${btn}</div>`;
+  }).join("");
+  const [kind, text] = diagSummary();
+  $("diag-summary").className = "pill " + kind; $("diag-summary-text").textContent = text;
+}
+async function runDiag(ids) {
+  if (diagBusy) return;
+  diagBusy = true;
+  for (const d of DIAG.filter(x => (ids ? ids.includes(x.id) : x.auto))) {
+    diagRes[d.id] = R("wait", "en cours…"); renderDiag();
+    try { diagRes[d.id] = await d.run(); } catch (e) { diagRes[d.id] = R("bad", "Erreur : " + ((e && e.message) || e)); }
+    renderDiag();
+  }
+  diagBusy = false; renderDiag();
+}
+function diagText() {
+  const L = [`Babyphone ${APP_VERSION} · ${new Date().toLocaleString("fr-FR")}`, navigator.userAgent, ""];
+  DIAG.forEach(d => { const r = diagRes[d.id]; L.push(`${r ? D_ICON[r.state] : "–"} ${d.label} : ${r ? r.detail : "non testé"}`); });
+  return L.join("\n");
+}
+function openDiag() { diagRes = {}; $("diag-modal").hidden = false; $("diag-close").focus(); renderDiag(); runDiag(); }
+const closeDiag = () => { $("diag-modal").hidden = true; };
+document.querySelectorAll("[data-diag]").forEach(b => { b.onclick = openDiag; });
+$("diag-close").onclick = closeDiag;
+$("diag-rerun").onclick = () => { diagRes = {}; renderDiag(); runDiag(); };
+$("diag-list").addEventListener("click", e => { const b = e.target.closest("[data-d]"); if (b) runDiag([b.dataset.d]); });
+$("diag-modal").addEventListener("click", e => { if (e.target === $("diag-modal")) closeDiag(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("diag-modal").hidden) closeDiag(); });
+$("diag-copy").onclick = async () => {
+  const txt = diagText();
+  if (navigator.share) { try { await navigator.share({ title: "Diagnostic Babyphone", text: txt }); return; } catch {} }
+  try { await navigator.clipboard.writeText(txt); toast("Rapport copié"); } catch { toast("Copie impossible"); }
 };
 
 /* ---------- Installation (PWA) ---------- */
