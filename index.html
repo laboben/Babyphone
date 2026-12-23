@@ -201,6 +201,14 @@ body.has-tabbar .app{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))
 .chk .mini{margin-left:auto; flex:none; padding:8px 14px; min-height:40px; border-radius:999px; background:var(--s2); color:var(--text); font-weight:700; font-size:.88rem}
 .chk .mini:disabled{opacity:.5}
 .chk > div{min-width:0}
+#update-bar{position:fixed; left:12px; right:12px; bottom:calc(16px + env(safe-area-inset-bottom,0px)); z-index:85; display:flex; align-items:center; gap:12px; padding:12px 14px 12px 18px; border-radius:20px; background:var(--s2); border:1px solid var(--accent); box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#update-bar span{flex:1; font-weight:700}
+#update-bar button{background:var(--accent); color:var(--accent-ink); font-weight:800; border-radius:14px; padding:10px 16px; min-height:44px}
+body.has-tabbar #update-bar{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+.about h3{margin:6px 0 0}
+.about ul{margin:6px 0 0; padding-left:20px; color:var(--muted)}
+.about li{margin:4px 0}
+.about p{color:var(--muted)}
 .link-btn{background:none; color:var(--muted); text-decoration:underline; padding:6px; min-height:32px; font-size:.9rem}
 input.plain,input[type=text].plain{width:100%; min-height:52px; padding:12px 16px; border-radius:var(--r-md); border:2px solid var(--line); background:var(--bg); color:var(--text); font:600 1rem/1.3 "Nunito",system-ui,sans-serif; letter-spacing:normal; text-transform:none; text-align:left}
 input.plain:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
@@ -240,6 +248,7 @@ input.plain:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
   .tabbar .in{grid-template-columns:1fr; align-content:center; max-width:none}
   body.has-tabbar .app{padding-bottom:max(10px,env(safe-area-inset-bottom)); padding-left:calc(94px + env(safe-area-inset-left))}
   .hero{display:none}
+  body.has-tabbar #update-bar{left:calc(94px + env(safe-area-inset-left)); bottom:calc(10px + env(safe-area-inset-bottom,0px))}
   :root{--chrome:90px}
 }
 @media (min-width:640px){
@@ -302,6 +311,12 @@ input.plain:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
   </div>
   <h1>Veillez sur bébé, où que vous dormiez.</h1>
   <p class="muted">Un téléphone reste près du lit. L’autre vous prévient dès qu’il y a du bruit.</p>
+  <div class="card" id="morning" hidden>
+    <div class="row-between"><h3 id="morning-title">Bilan de la nuit</h3><button class="link-btn" id="morning-hide">Masquer</button></div>
+    <p class="j-sum" id="morning-head"></p>
+    <div class="j-stats" id="morning-stats"></div>
+    <button class="btn ghost" data-go="journal"><svg class="ic"><use href="#i-journal"/></svg>Ouvrir le journal</button>
+  </div>
   <div class="tiles">
     <button class="tile baby" data-go="baby-setup">
       <span class="badge"><svg class="ic"><use href="#i-moon"/></svg></span>
@@ -316,6 +331,7 @@ input.plain:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
   </div>
   <button class="btn ghost" data-go="journal"><svg class="ic"><use href="#i-journal"/></svg>Journal de la nuit</button>
   <button class="btn line" data-diag><svg class="ic"><use href="#i-check"/></svg>Diagnostic de l’app</button>
+  <button class="link-btn" data-about>À propos et limites</button>
   <button class="btn line" id="install" hidden>Installer l’app sur ce téléphone</button>
   <p id="cfg-warn" class="warn small" hidden>La configuration Firebase n’est pas renseignée. Remplacez FIREBASE_CONFIG au début du script.</p>
 </section>
@@ -476,6 +492,17 @@ input.plain:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
   </div>
 
   <div class="tab narrow" id="tab-state" hidden>
+    <div class="card" id="profile-card">
+      <div class="row-between"><h3>Profil</h3><span class="muted small" id="profile-state">personnalisé</span></div>
+      <div class="chips" role="radiogroup" aria-label="Profil">
+        <label><input type="radio" name="profile" value="nuit"><span>Nuit</span></label>
+        <label><input type="radio" name="profile" value="sieste"><span>Sieste</span></label>
+        <label><input type="radio" name="profile" value="voyage"><span>Voyage</span></label>
+      </div>
+      <p class="muted small" id="profile-desc"></p>
+      <button class="btn ghost" id="profile-save" hidden>Mémoriser mes réglages dans ce profil</button>
+      <button class="btn line" id="profile-reset" hidden>Rétablir les réglages d’origine du profil</button>
+    </div>
     <button class="btn ghost" id="ready-open"><svg class="ic"><use href="#i-check"/></svg>Vérifier avant la nuit</button>
     <div class="card">
       <h3>Téléphone de bébé</h3>
@@ -499,6 +526,7 @@ input.plain:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
       <label class="switch-row"><span>Alerter si bébé se déconnecte ou si sa batterie est faible</span><input type="checkbox" role="switch" id="opt-sys" checked><span class="switch"></span></label>
     </div>
     <button class="btn line" data-diag><svg class="ic"><use href="#i-check"/></svg>Diagnostic de l’app</button>
+    <button class="link-btn" data-about>À propos et limites</button>
   </div>
 
   <nav class="tabbar" aria-label="Sections">
@@ -524,6 +552,47 @@ input.plain:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
   </div>
   <p class="hint" id="scan-hint">Placez le QR code dans le cadre</p>
 </div>
+
+<div id="about-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="about-title">
+  <div class="modal-card about">
+    <div class="topbar">
+      <h2 id="about-title">À propos et limites</h2>
+      <button class="icon-btn" id="about-close" aria-label="Fermer"><svg class="ic"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="card">
+      <div class="row-between"><h3>Version</h3><span class="muted small" id="about-version"></span></div>
+      <button class="btn ghost" id="about-check">Rechercher une mise à jour</button>
+      <p class="small" id="about-status" role="status"></p>
+    </div>
+    <h3>Ce que fait l’app</h3>
+    <p>Un téléphone posé près de bébé envoie le son (et l’image, si vous le souhaitez) à votre téléphone, qui vous prévient quand il y a du bruit.</p>
+    <h3>Ses limites</h3>
+    <ul>
+      <li>C’est une aide : elle ne remplace pas la présence et l’attention d’un adulte.</li>
+      <li>Elle repère le bruit, pas la respiration ni un malaise. Le silence ne prouve pas que tout va bien.</li>
+      <li>Une panne reste possible (réseau, batterie, veille du téléphone, micro masqué). Les alertes ne sont pas garanties.</li>
+      <li>Ce n’est pas un dispositif médical.</li>
+    </ul>
+    <h3>Pour une nuit plus fiable</h3>
+    <ul>
+      <li>Branchez les deux téléphones et gardez l’app ouverte au premier plan, écran allumé (l’écran noir de l’app convient).</li>
+      <li>Dans Android, réglez Chrome sur « Batterie : sans restriction ».</li>
+      <li>Montez le volume multimédia du téléphone des parents et utilisez « Vérifier avant la nuit ».</li>
+      <li>Lancez le diagnostic une fois sur chaque téléphone.</li>
+      <li>Placez le téléphone de bébé et son câble hors de portée de bébé.</li>
+    </ul>
+    <h3>Vos données</h3>
+    <ul>
+      <li>Le son et l’image vont d’un téléphone à l’autre, chiffrés, et l’app ne les enregistre pas. Si la liaison directe est impossible, ils passent, toujours chiffrés, par un serveur relais.</li>
+      <li>Firebase sert seulement à mettre les téléphones en relation et à transmettre des commandes et l’état (batterie, berceuse, caméra). Ces informations disparaissent avec la salle.</li>
+      <li>Le journal, les notes et les réglages restent sur chaque téléphone.</li>
+      <li>Pas de compte, pas de publicité. Seule la police de caractères Nunito est chargée depuis Google Fonts.</li>
+    </ul>
+    <button class="btn line" id="about-wipe">Effacer les données de cet appareil</button>
+  </div>
+</div>
+
+<div id="update-bar" hidden role="status"><span id="update-text">Nouvelle version disponible</span><button id="update-btn">Mettre à jour</button></div>
 
 <div id="diag-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="diag-title">
   <div class="modal-card">
@@ -622,7 +691,7 @@ async function getIce() {
   return list;
 }
 
-const APP_VERSION = "v8";
+const APP_VERSION = "v9";
 const LY_NAMES = { box: "Boîte à musique", white: "Bruit blanc", pink: "Bruit rose", waves: "Vagues", heart: "Cœur" };
 
 const $ = id => document.getElementById(id);
@@ -633,6 +702,7 @@ const show = id => {
   window.scrollTo(0, 0);
   if (id === "journal") renderJournals();
   if (id === "parent-join") renderLastRoom();
+  if (id === "home") renderMorning();
 };
 document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => show(b.dataset.go));
 document.querySelectorAll("[data-back]").forEach(b => b.onclick = () => show("home"));
@@ -2058,6 +2128,137 @@ $("diag-copy").onclick = async () => {
   const txt = diagText();
   if (navigator.share) { try { await navigator.share({ title: "Diagnostic Babyphone", text: txt }); return; } catch {} }
   try { await navigator.clipboard.writeText(txt); toast("Rapport copié"); } catch { toast("Copie impossible"); }
+};
+
+/* ---------- Profils (Nuit, Sieste, Voyage) ---------- */
+const PROFILES = {
+  nuit:   { name: "Nuit",   sens: 70, auto: true, prog: true, beep: true, listen: false, sys: true, ly: { s: "pink",  v: 30, m: 60 } },
+  sieste: { name: "Sieste", sens: 80, auto: true, prog: true, beep: true, listen: true,  sys: true, ly: { s: "box",   v: 40, m: 15 } },
+  voyage: { name: "Voyage", sens: 60, auto: true, prog: true, beep: true, listen: false, sys: true, ly: { s: "waves", v: 35, m: 30 } },
+};
+function profileData(id) {
+  const sv = (store.get("profiles", {}) || {})[id] || {};
+  return { ...PROFILES[id], ...sv, ly: { ...PROFILES[id].ly, ...(sv.ly || {}) } };
+}
+const strip = p => JSON.stringify({ sens: +p.sens, auto: !!p.auto, prog: !!p.prog, beep: !!p.beep, listen: !!p.listen, sys: !!p.sys, ly: { s: p.ly.s, v: +p.ly.v, m: +p.ly.m } });
+function currentSettings() {
+  const snd = document.querySelector("input[name=lysound]:checked"), tm = document.querySelector("input[name=lytimer]:checked");
+  return { sens: +$("sens").value, auto: $("opt-auto").checked, prog: $("opt-prog").checked, beep: $("opt-beep").checked, listen: $("opt-listen").checked, sys: $("opt-sys").checked,
+    ly: { s: snd ? snd.value : "box", v: +$("ly-vol").value, m: tm ? +tm.value : 30 } };
+}
+function describeProfile(p) {
+  const sens = p.sens < 34 ? "faible" : p.sens < 67 ? "moyenne" : "élevée";
+  return `${p.listen ? "Écoute en direct" : "Alertes seulement"} · sensibilité ${sens} · berceuse : ${LY_NAMES[p.ly.s]}, ${p.ly.m ? p.ly.m + " min" : "en continu"}`;
+}
+function refreshProfileUI() {
+  const id = store.get("profile", null), ok = id && PROFILES[id];
+  document.querySelectorAll("input[name=profile]").forEach(r => { r.checked = !!ok && r.value === id; });
+  const mod = ok && strip(currentSettings()) !== strip(profileData(id));
+  $("profile-state").textContent = ok ? PROFILES[id].name + (mod ? " (modifié)" : "") : "personnalisé";
+  $("profile-save").hidden = !mod;
+  $("profile-reset").hidden = !(ok && (mod || (store.get("profiles", {}) || {})[id]));
+  $("profile-desc").textContent = ok ? describeProfile(profileData(id)) : "Choisissez un profil pour régler d’un coup la sensibilité, les alertes et la berceuse.";
+}
+function applyProfile(id) {
+  const p = profileData(id);
+  $("sens").value = p.sens; $("opt-auto").checked = p.auto; $("opt-prog").checked = p.prog;
+  $("opt-beep").checked = p.beep; $("opt-listen").checked = p.listen; $("opt-sys").checked = p.sys;
+  ["sens", "opt-auto", "opt-prog", "opt-beep", "opt-listen", "opt-sys"].forEach(i => { const e = $(i); (e.oninput || e.onchange).call(e); });
+  document.querySelectorAll("input[name=lysound]").forEach(r => { r.checked = r.value === p.ly.s; });
+  document.querySelectorAll("input[name=lytimer]").forEach(r => { r.checked = +r.value === +p.ly.m; });
+  $("ly-vol").value = p.ly.v;
+  store.set("lysound", p.ly.s); store.set("lytimer", +p.ly.m); store.set("lyvol", +p.ly.v);
+  store.set("profile", id);
+  refreshProfileUI();
+  toast("Profil « " + PROFILES[id].name + " » appliqué");
+}
+document.querySelectorAll("input[name=profile]").forEach(r => { r.onchange = () => applyProfile(r.value); });
+$("profile-save").onclick = () => {
+  const id = store.get("profile", null); if (!id) return;
+  const all = store.get("profiles", {}) || {}; all[id] = currentSettings(); store.set("profiles", all);
+  refreshProfileUI(); toast("Réglages mémorisés dans « " + PROFILES[id].name + " »");
+};
+$("profile-reset").onclick = () => {
+  const id = store.get("profile", null); if (!id) return;
+  const all = store.get("profiles", {}) || {}; delete all[id]; store.set("profiles", all);
+  applyProfile(id);
+};
+["tab-state", "tab-ly"].forEach(id => { $(id).addEventListener("change", refreshProfileUI); $(id).addEventListener("input", refreshProfileUI); });
+refreshProfileUI();
+
+/* ---------- Bilan du matin (accueil) ---------- */
+const statTile = (big, label, sub) => `<div class="stat"><b>${big}</b><span>${label}</span><span>${sub}</span></div>`;
+function renderMorning() {
+  const el = $("morning"), ks = nightKeys();
+  el.hidden = true;
+  if (!ks.length || curWatch) return;
+  const key = ks[0], S = summarize(key), now = Date.now();
+  const longs = S.wch.filter(w => w.d >= 30 * 60e3);   // seules les vraies sessions comptent (pas un test de quelques minutes)
+  if (!longs.length) return;
+  const end = Math.max(...longs.map(w => w.t + w.d));
+  const token = key + "|" + Math.round(end / 60000);
+  if (now - end > 36 * 3600e3 || store.get("morningSeen", null) === token) return;
+  el.dataset.token = token;
+  $("morning-title").textContent = "Bilan · " + nightLabel(key);
+  $("morning-head").textContent = headline(S);
+  $("morning-stats").innerHTML =
+    statTile(S.noise.length, "Épisodes de bruit", S.noise.length ? dur(S.noiseMs) + " au total" : "rien à signaler")
+    + statTile(dur(S.calm), "Plus longue période calme", "sur " + dur(S.watchMs) + " de surveillance")
+    + statTile(S.ly.length, "Berceuse", S.ly.length ? dur(S.lyMs) + " au total" : "non utilisée")
+    + statTile(S.notes.length, "Notes", S.notes.length ? "ajoutées à la main" : "aucune");
+  el.hidden = false;
+}
+$("morning-hide").onclick = () => { store.set("morningSeen", $("morning").dataset.token); renderMorning(); };
+renderMorning();
+
+/* ---------- Mise à jour de l'app ---------- */
+let updateConfirm = false, lastUpdateCheck = 0;
+async function checkUpdate() {
+  lastUpdateCheck = Date.now();
+  try {
+    const r = await fetch("version.json", { cache: "no-store" });
+    const v = (await r.json()).version;
+    if (v && v !== APP_VERSION) { $("update-text").textContent = "Nouvelle version disponible (" + v + ")"; $("update-bar").hidden = false; return { state: "new", v }; }
+    return { state: "ok", v: APP_VERSION };
+  } catch { return { state: "err" }; }
+}
+$("update-btn").onclick = async () => {
+  if ((wantParent || roomRef) && !updateConfirm) {
+    updateConfirm = true; $("update-btn").textContent = "Confirmer : la surveillance redémarre";
+    setTimeout(() => { updateConfirm = false; $("update-btn").textContent = "Mettre à jour"; }, 6000);
+    return;
+  }
+  jFlush();
+  try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch {}
+  try { const keys = await caches.keys(); await Promise.all(keys.map(k => caches.delete(k))); } catch {}
+  location.reload();
+};
+setTimeout(checkUpdate, 4000);
+setInterval(checkUpdate, 30 * 60e3);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && navigator.onLine && Date.now() - lastUpdateCheck > 10 * 60e3) checkUpdate(); });
+
+/* ---------- À propos et limites ---------- */
+function openAbout() { $("about-version").textContent = APP_VERSION; $("about-status").textContent = ""; $("about-modal").hidden = false; $("about-close").focus(); }
+const closeAbout = () => { $("about-modal").hidden = true; };
+document.querySelectorAll("[data-about]").forEach(b => { b.onclick = openAbout; });
+$("about-close").onclick = closeAbout;
+$("about-modal").addEventListener("click", e => { if (e.target === $("about-modal")) closeAbout(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("about-modal").hidden) closeAbout(); });
+$("about-check").onclick = async () => {
+  $("about-status").textContent = "Vérification…";
+  const r = await checkUpdate();
+  $("about-status").textContent = r.state === "new" ? "Une nouvelle version est disponible (" + r.v + "). Utilisez le bandeau « Mettre à jour »." : r.state === "ok" ? "Vous avez la dernière version (" + r.v + ")." : "Impossible de vérifier pour l’instant (pas de connexion ?).";
+};
+let wipeArm = false;
+$("about-wipe").onclick = () => {
+  if (!wipeArm) {
+    wipeArm = true; $("about-wipe").textContent = "Confirmer : tout effacer sur cet appareil";
+    setTimeout(() => { wipeArm = false; $("about-wipe").textContent = "Effacer les données de cet appareil"; }, 6000);
+    return;
+  }
+  J.events = []; J.watch = [];                       // évite que la fermeture de la page réécrive le journal
+  Object.keys(localStorage).filter(k => k.startsWith("bb.")).forEach(k => localStorage.removeItem(k));
+  location.hash = ""; location.reload();
 };
 
 /* ---------- Installation (PWA) ---------- */

@@ -1,6 +1,6 @@
-// Service worker minimal : met en cache la coquille de l'app (même origine uniquement).
+// Service worker : met en cache la coquille de l'app (même origine uniquement).
 // Firebase et la connexion WebRTC restent toujours en direct, sans cache.
-const CACHE = "babyphone-v8";
+const CACHE = "babyphone-v9";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "qrcode.js"];
 
 self.addEventListener("install", e => {
@@ -13,13 +13,13 @@ self.addEventListener("activate", e => {
   );
 });
 self.addEventListener("fetch", e => {
-  const req = e.request;
-  if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
-  // Réseau d'abord (pour recevoir les mises à jour), cache en secours.
+  const req = e.request, url = new URL(req.url);
+  if (req.method !== "GET" || url.origin !== location.origin) return;
+  if (url.pathname.endsWith("/version.json")) return;   // la détection de nouvelle version doit toujours interroger le réseau
+  // Réseau d'abord, en revalidant (pas de vieille copie du cache HTTP), cache en secours hors ligne.
   e.respondWith(
-    fetch(req).then(res => {
-      const copy = res.clone();
-      caches.open(CACHE).then(c => c.put(req, copy));
+    fetch(req.url, { cache: "no-cache" }).then(res => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
       return res;
     }).catch(() => caches.match(req))
   );
