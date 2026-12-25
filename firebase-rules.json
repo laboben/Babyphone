@@ -1,0 +1,67 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "babyphone": {
+      "$code": {
+        ".validate": "$code.matches(/^[A-Z0-9]{6,8}$/)",
+        ".read": "auth != null",
+        ".write": "auth != null && !newData.exists() && data.child('owner').val() === auth.uid",
+        "owner": {
+          ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid) || data.val() === auth.uid)",
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "created": {
+          ".write": "auth != null && (!root.child('babyphone').child($code).child('owner').exists() || root.child('babyphone').child($code).child('owner').val() === auth.uid)",
+          ".validate": "newData.isNumber()"
+        },
+        "parent": {
+          ".write": "auth != null && root.child('babyphone').child($code).child('created').exists()",
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "status": {
+          ".write": "auth != null && root.child('babyphone').child($code).child('owner').val() === auth.uid",
+          ".validate": "newData.hasChildren(['beat'])"
+        },
+        "cmd": {
+          ".write": "auth != null && root.child('babyphone').child($code).child('created').exists()",
+          "$type": {
+            ".validate": "(($type === 'ly' || $type === 'voice' || $type === 'cam') && newData.hasChildren(['on', 'n'])) || ($type === 'mic' && newData.hasChildren(['gain', 'hp', 'n']) && newData.child('gain').isNumber() && newData.child('gain').val() >= 0.5 && newData.child('gain').val() <= 8 && newData.child('hp').isNumber())"
+          }
+        },
+        "s": {
+          "$sid": {
+            ".validate": "$sid.matches(/^[a-z0-9]{6,20}$/)",
+            ".write": "auth != null && !newData.exists() && root.child('babyphone').child($code).child('created').exists()",
+            "offer": {
+              ".write": "auth != null && root.child('babyphone').child($code).child('owner').val() === auth.uid",
+              ".validate": "newData.hasChildren(['type', 'sdp']) && newData.child('sdp').isString() && newData.child('sdp').val().length < 30000"
+            },
+            "answer": {
+              ".write": "auth != null && root.child('babyphone').child($code).child('created').exists()",
+              ".validate": "newData.hasChildren(['type', 'sdp']) && newData.child('sdp').isString() && newData.child('sdp').val().length < 30000"
+            },
+            "babyIce": {
+              "$i": {
+                ".write": "auth != null && root.child('babyphone').child($code).child('owner').val() === auth.uid",
+                ".validate": "newData.hasChildren(['candidate']) && newData.child('candidate').isString() && newData.child('candidate').val().length < 1000"
+              }
+            },
+            "parentIce": {
+              "$i": {
+                ".write": "auth != null && root.child('babyphone').child($code).child('created').exists()",
+                ".validate": "newData.hasChildren(['candidate']) && newData.child('candidate').isString() && newData.child('candidate').val().length < 1000"
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}

@@ -116,8 +116,12 @@ input[type=text]{
 
 /* Parents */
 .p-grid{display:grid; gap:16px; grid-template-columns:minmax(0,1fr); align-items:start}
-.stage{--ar:1.3333; --rot:0deg; position:relative; container-type:size; aspect-ratio:var(--ar); width:min(100%, calc((100dvh - var(--chrome)) * var(--ar))); margin-inline:auto; background:#0b0e1d; border-radius:var(--r-lg); overflow:hidden}
-.stage video{position:absolute; left:50%; top:50%; width:100cqw; height:100cqh; transform:translate(-50%,-50%) rotate(var(--rot)); object-fit:contain; background:#0b0e1d; transition:transform .25s}
+.stage{--ar:1.3333; --rot:0deg; --zoom:1; --px:0px; --py:0px; --vbr:1; --vct:1; position:relative; container-type:size; aspect-ratio:var(--ar); width:min(100%, calc((100dvh - var(--chrome)) * var(--ar))); margin-inline:auto; background:#0b0e1d; border-radius:var(--r-lg); overflow:hidden}
+.stage video{position:absolute; left:50%; top:50%; width:100cqw; height:100cqh; transform:translate(-50%,-50%) translate(var(--px),var(--py)) scale(var(--zoom)) rotate(var(--rot)); filter:brightness(var(--vbr)) contrast(var(--vct)) var(--vtint,brightness(1)); object-fit:contain; background:#0b0e1d; transition:transform .25s}
+.stage{touch-action:pan-y}
+.stage.zoomed{touch-action:none}
+.stage.dragging video{transition:none}
+#zoom-btn{font-weight:800; font-size:.95rem}
 .stage.swap video{width:100cqh; height:100cqw}
 .stage:not(.has-video) video{visibility:hidden}
 .placeholder{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:0 20px; text-align:center; color:var(--muted)}
@@ -209,6 +213,21 @@ body.has-tabbar #update-bar{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 .about ul{margin:6px 0 0; padding-left:20px; color:var(--muted)}
 .about li{margin:4px 0}
 .about p{color:var(--muted)}
+.tb-actions{display:flex; align-items:center; gap:8px}
+details.card > summary{cursor:pointer; list-style:none; display:flex; justify-content:space-between; align-items:center}
+details.card > summary::-webkit-details-marker{display:none}
+details.card > summary h3{margin:0}
+details.card > summary::after{content:"+"; font-size:1.4rem; font-weight:800; color:var(--muted)}
+details.card[open] > summary::after{content:"−"}
+details.card[open] > summary{margin-bottom:14px}
+/* Mode nuit rouge : peu de lumière bleue, écran très sombre */
+body.red{--bg:#110605; --s1:#1b0b09; --s2:#2a1210; --line:#43201b; --text:#ff9f8c; --muted:#b55d4d; --accent:#ff6b4f; --accent-ink:#1a0504; --calm:#c25a49; --ok:#d9793f; --bad:#ff3d2e; --wait:#d99b3d; --vtint:grayscale(1) sepia(1) hue-rotate(-50deg) saturate(5)}
+body.red .hero-ic{background:rgba(217,121,63,.16)}
+body.red .hero.bad{background:#35100c; border-color:#6b2118}
+body.red .tabbar{background:rgba(17,6,5,.88)}
+body.red .c-ly{background:#c8773c} body.red .c-note{background:#b06a8a} body.red .c-n1{background:#b2584a}
+body.red .pill.ok .dot{animation:none}
+body.red #gbanner,body.red .alert{color:#1a0504}
 .link-btn{background:none; color:var(--muted); text-decoration:underline; padding:6px; min-height:32px; font-size:.9rem}
 input.plain,input[type=text].plain{width:100%; min-height:52px; padding:12px 16px; border-radius:var(--r-md); border:2px solid var(--line); background:var(--bg); color:var(--text); font:600 1rem/1.3 "Nunito",system-ui,sans-serif; letter-spacing:normal; text-transform:none; text-align:left}
 input.plain:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
@@ -295,6 +314,7 @@ input.plain:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
   <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></symbol>
   <symbol id="i-camera-off" viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/><path d="M4 4l16 16"/></symbol>
   <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></symbol>
+  <symbol id="i-snap" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
   <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
@@ -384,6 +404,7 @@ input.plain:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
       <div class="card">
         <div class="row-between"><h3>Micro</h3><span class="muted small">niveau en direct</span></div>
         <div class="meter"><div class="bar" id="baby-bar"></div></div>
+        <p class="muted small" id="mic-state"></p>
       </div>
       <div class="pill ok" id="voice-badge" hidden><span class="dot"></span>Un parent vous parle</div>
       <div class="card">
@@ -427,7 +448,10 @@ input.plain:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
 <section id="parent-live" class="screen" hidden>
   <div class="topbar">
     <div class="pill" id="p-status"><span class="dot"></span><span id="p-status-text">Connexion…</span></div>
-    <button class="pill-btn" id="p-stop"><svg class="ic"><use href="#i-stop"/></svg>Arrêter</button>
+    <div class="tb-actions">
+      <button class="icon-btn" id="red-toggle" aria-label="Mode nuit rouge" aria-pressed="false"><svg class="ic"><use href="#i-moon"/></svg></button>
+      <button class="pill-btn" id="p-stop"><svg class="ic"><use href="#i-stop"/></svg>Arrêter</button>
+    </div>
   </div>
 
   <div class="tab" id="tab-live">
@@ -446,6 +470,8 @@ input.plain:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
         <div class="stage-actions">
           <button class="icon-btn" id="cam-toggle" aria-label="Couper la caméra" hidden><svg class="ic"><use href="#i-camera-off"/></svg></button>
           <button class="icon-btn" id="rot-btn" aria-label="Pivoter l’image" hidden><svg class="ic"><use href="#i-rotate"/></svg></button>
+          <button class="icon-btn" id="snap-btn" aria-label="Enregistrer une photo" hidden><svg class="ic"><use href="#i-snap"/></svg></button>
+          <button class="icon-btn" id="zoom-btn" aria-label="Zoom"><span id="zoom-label">1×</span></button>
           <button class="icon-btn" id="fs" aria-label="Plein écran"><svg class="ic"><use href="#i-expand"/></svg></button>
         </div>
       </div>
@@ -458,6 +484,20 @@ input.plain:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
           <p class="muted small" id="thr-info">Calibrage du bruit de fond…</p>
         </div>
         <button class="btn ghost" id="note-quick"><svg class="ic"><use href="#i-note"/></svg>Ajouter une note</button>
+        <details class="card" id="img-card">
+          <summary><h3>Réglages de l’image</h3></summary>
+          <div>
+            <div class="row-between"><span>Luminosité</span><span class="muted small" id="vbr-val">100 %</span></div>
+            <input type="range" id="vbr" min="50" max="250" value="100" aria-label="Luminosité de l’image">
+          </div>
+          <div>
+            <div class="row-between"><span>Contraste</span><span class="muted small" id="vct-val">100 %</span></div>
+            <input type="range" id="vct" min="50" max="200" value="100" aria-label="Contraste de l’image">
+          </div>
+          <button class="btn ghost" id="night-vision">Activer la vision de nuit</button>
+          <p class="muted small">Pincez l’image pour zoomer, glissez pour vous déplacer, touchez deux fois pour agrandir.</p>
+          <button class="btn line" id="img-reset">Réinitialiser l’image</button>
+        </details>
       </div>
     </div>
   </div>
@@ -502,6 +542,31 @@ input.plain:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
       <p class="muted small" id="profile-desc"></p>
       <button class="btn ghost" id="profile-save" hidden>Mémoriser mes réglages dans ce profil</button>
       <button class="btn line" id="profile-reset" hidden>Rétablir les réglages d’origine du profil</button>
+    </div>
+    <div class="card" id="display-card">
+      <h3>Affichage de nuit</h3>
+      <div class="chips" role="radiogroup" aria-label="Mode nuit rouge">
+        <label><input type="radio" name="redmode" value="off"><span>Normal</span></label>
+        <label><input type="radio" name="redmode" value="auto"><span>Rouge, automatique</span></label>
+        <label><input type="radio" name="redmode" value="on"><span>Rouge, toujours</span></label>
+      </div>
+      <p class="muted small">Le mode rouge assombrit l’écran et supprime le bleu pour ne pas vous réveiller ni gêner votre compagne. L’automatique s’active de 20 h à 7 h. Le bouton en haut de l’écran Direct le bascule à tout moment.</p>
+    </div>
+    <div class="card" id="mic-card">
+      <div class="row-between"><h3>Micro de bébé</h3><span class="muted small" id="mic-info">×1,0 · sans filtre</span></div>
+      <div>
+        <div class="row-between"><span>Amplification</span><span class="muted small" id="mic-gain-val">×1,0</span></div>
+        <input type="range" id="mic-gain" min="5" max="60" value="10" aria-label="Amplification du micro">
+      </div>
+      <div>
+        <p class="small muted" style="margin-bottom:8px">Filtre des bruits graves (clim, route)</p>
+        <div class="chips" role="radiogroup" aria-label="Filtre des bruits graves">
+          <label><input type="radio" name="miclow" value="0" checked><span>Aucun</span></label>
+          <label><input type="radio" name="miclow" value="120"><span>Léger</span></label>
+          <label><input type="radio" name="miclow" value="250"><span>Fort</span></label>
+        </div>
+      </div>
+      <p class="muted small" id="mic-note">Amplifiez un son très faible ou filtrez un ronronnement. Le seuil de détection se recalibre après chaque changement.</p>
     </div>
     <button class="btn ghost" id="ready-open"><svg class="ic"><use href="#i-check"/></svg>Vérifier avant la nuit</button>
     <div class="card">
@@ -691,7 +756,7 @@ async function getIce() {
   return list;
 }
 
-const APP_VERSION = "v9";
+const APP_VERSION = "v10";
 const LY_NAMES = { box: "Boîte à musique", white: "Bruit blanc", pink: "Bruit rose", waves: "Vagues", heart: "Cœur" };
 
 const $ = id => document.getElementById(id);
@@ -867,6 +932,47 @@ function camStop() {
 }
 $("cam-toggle-baby").onclick = () => (camOn ? camStop() : camStart());
 
+/* ---------- Micro : amplification et filtre des graves, réglés à distance ---------- */
+let micRaw = null, micTrack = null, micGain = null, micHp = null, micFallback = false, micBad = 0, micWatch = null, aSender = null;
+let micState = store.get("mic", { gain: 1, hp: 0 });
+const micText = m => "×" + m.gain.toFixed(1).replace(".", ",") + " · " + (m.hp ? (m.hp === 120 ? "filtre léger" : "filtre fort") : "sans filtre");
+function renderMicBaby() {
+  $("mic-state").textContent = micFallback ? "Son brut : le traitement du micro est indisponible" : "Micro : amplification " + micText(micState);
+}
+function buildMic(rawStream) {
+  micRaw = rawStream.getAudioTracks()[0];
+  try {
+    ensureAudio();
+    const src = actx.createMediaStreamSource(new MediaStream([micRaw]));
+    micHp = actx.createBiquadFilter(); micHp.type = "highpass"; micHp.frequency.value = micState.hp || 10;
+    micGain = actx.createGain(); micGain.gain.value = micState.gain;
+    const lim = actx.createDynamicsCompressor();   // simple limiteur : évite la saturation quand on amplifie
+    lim.threshold.value = -6; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.25;
+    const dest = actx.createMediaStreamDestination();
+    src.connect(micHp); micHp.connect(micGain); micGain.connect(lim); lim.connect(dest);
+    micTrack = dest.stream.getAudioTracks()[0];
+  } catch { micTrack = null; micFallback = true; }
+  // Garde-fou : si le traitement audio s'arrête (contexte suspendu), on revient au micro brut plutôt que d'envoyer du silence.
+  clearInterval(micWatch);
+  micWatch = setInterval(() => {
+    if (!micTrack || micFallback) return;
+    if (actx.state !== "running") { actx.resume().catch(() => {}); micBad++; } else micBad = 0;
+    if (micBad >= 3) {
+      micFallback = true;
+      if (aSender && micRaw) aSender.replaceTrack(micRaw).catch(() => {});
+      renderMicBaby(); sendStatus();
+    }
+  }, 2000);
+  renderMicBaby();
+}
+function applyMic(c) {
+  const gain = Math.min(8, Math.max(0.5, +c.gain || 1)), hp = [0, 120, 250].includes(+c.hp) ? +c.hp : 0;
+  micState = { gain, hp };
+  if (micGain) micGain.gain.setTargetAtTime(gain, actx.currentTime, 0.05);
+  if (micHp) micHp.frequency.setTargetAtTime(hp || 10, actx.currentTime, 0.05);
+  store.set("mic", micState); renderMicBaby(); sendStatus();
+}
+
 /* ---------- Code mémorisé ---------- */
 async function pickRoomCode(uid, saved) {
   const free = async c => { const o = (await get(ref(db, `babyphone/${c}/owner`))).val(); return !o || o === uid; };
@@ -922,12 +1028,14 @@ $("baby-start").onclick = async () => {
   camFacing = document.querySelector("input[name=cam]:checked").value;
   if (camOn) $("preview").srcObject = stream;
   startOrientation(); renderCamBaby();
-  stopMeterB = meter(new MediaStream(stream.getAudioTracks()), r => $("baby-bar").style.width = lvl(r));
+  buildMic(stream);
+  stopMeterB = meter(new MediaStream([micTrack || micRaw]), r => $("baby-bar").style.width = lvl(r));
   keepAwake();
   startHeartbeat();
   onValue(ref(db, `babyphone/${code}/cmd/ly`), s => { const c = s.val(); if (c) applyLy(c); });
   onValue(ref(db, `babyphone/${code}/cmd/voice`), s => { const c = s.val(); applyVoice(!!(c && c.on)); });
   onValue(ref(db, `babyphone/${code}/cmd/cam`), s => { const c = s.val(); if (!c) return; if (c.on) camStart(); else camStop(); });
+  onValue(ref(db, `babyphone/${code}/cmd/mic`), s => { const c = s.val(); if (c) applyMic(c); });
   show("baby-live");
 };
 
@@ -1055,6 +1163,7 @@ async function sendStatus() {
   try { const b = await navigator.getBattery(); d.level = Math.round(b.level * 100); d.charging = b.charging; } catch {}
   d.ly = Ly.on ? { s: Ly.sound, v: Math.round(Ly.vol * 100), r: Ly.endAt ? Math.max(0, Math.round((Ly.endAt - Date.now()) / 1000)) : 0 } : null;
   const ts = camTrack ? camTrack.getSettings() : {};
+  d.mic = { gain: micState.gain, hp: micState.hp, fb: micFallback };
   d.cam = { av: camAvail, on: camOn, rot: camRot(), w: ts.width || 0, h: ts.height || 0, err: camErr };
   set(ref(db, `babyphone/${code}/status`), d).catch(() => {});
 }
@@ -1072,7 +1181,7 @@ async function connectParent(sid) {
   if (bSid !== sid) return;
   const pc = new RTCPeerConnection({ iceServers: ice });
   bPc = pc;
-  stream.getAudioTracks().forEach(t => pc.addTrack(t, stream));
+  aSender = pc.addTrack(!micFallback && micTrack ? micTrack : stream.getAudioTracks()[0], stream);
   // Canal vidéo toujours présent si la caméra est utilisée : on peut l'activer ou la couper sans renégocier.
   vTr = camAvail
     ? pc.addTransceiver(camTrack || "video", { direction: "sendonly", streams: [stream], sendEncodings: [{ maxBitrate: 300000 }] })
@@ -1687,6 +1796,7 @@ function updateCamUI() {
   ct.querySelector("use").setAttribute("href", on ? "#i-camera-off" : "#i-camera");
   ct.setAttribute("aria-label", on ? "Couper la caméra" : "Activer la caméra");
   $("rot-btn").hidden = !frames;
+  $("snap-btn").hidden = !frames;
   setKv("h-cam", !c ? "—" : !av ? "non activée" : on ? "active" : "coupée", on ? "ok" : "");
   const rot = (baseRot + manualRot) % 360;
   setKv("h-rot", rot ? "pivotée de " + rot + "°" : "normale", "");
@@ -1704,6 +1814,138 @@ $("opt-autorot").onchange = () => { store.set("autorot", $("opt-autorot").checke
 ["loadedmetadata", "resize", "playing"].forEach(ev => $("remote").addEventListener(ev, () => {
   vW = $("remote").videoWidth; vH = $("remote").videoHeight; applyVideoLayout(); updateCamUI();
 }));
+
+/* ---------- Mode nuit rouge ---------- */
+const isNight = () => { const h = new Date().getHours(); return h >= 20 || h < 7; };
+const redMode = () => store.get("redmode", "off");
+const redOn = () => redMode() === "on" || (redMode() === "auto" && isNight());
+function applyRed() {
+  const on = redOn();
+  document.body.classList.toggle("red", on);
+  const m = document.querySelector("meta[name=theme-color]"); if (m) m.setAttribute("content", on ? "#110605" : "#12162b");
+  $("red-toggle").setAttribute("aria-pressed", on ? "true" : "false");
+  document.querySelectorAll("input[name=redmode]").forEach(r => { r.checked = r.value === redMode(); });
+}
+$("red-toggle").onclick = () => { store.set("redmode", redOn() ? "off" : "on"); applyRed(); };
+document.querySelectorAll("input[name=redmode]").forEach(r => { r.onchange = () => { store.set("redmode", r.value); applyRed(); }; });
+setInterval(applyRed, 60000);
+applyRed();
+
+/* ---------- Image : luminosité, contraste, vision de nuit, zoom, photo ---------- */
+let vbr = store.get("vbr", 100), vct = store.get("vct", 100), zoom = 1, pxv = 0, pyv = 0;
+const NV = { vbr: 190, vct: 125 };
+function clampPan() {
+  const st = $("stage"), mx = (zoom - 1) * st.clientWidth / 2, my = (zoom - 1) * st.clientHeight / 2;
+  pxv = Math.max(-mx, Math.min(mx, pxv)); pyv = Math.max(-my, Math.min(my, pyv));
+}
+function applyImage() {
+  const st = $("stage");
+  st.style.setProperty("--vbr", vbr / 100); st.style.setProperty("--vct", vct / 100);
+  st.style.setProperty("--zoom", zoom); st.style.setProperty("--px", Math.round(pxv) + "px"); st.style.setProperty("--py", Math.round(pyv) + "px");
+  st.classList.toggle("zoomed", zoom > 1.01);
+  $("vbr").value = vbr; $("vct").value = vct; $("vbr-val").textContent = vbr + " %"; $("vct-val").textContent = vct + " %";
+  $("night-vision").textContent = vbr === NV.vbr && vct === NV.vct ? "Vision de nuit : activée (toucher pour couper)" : "Activer la vision de nuit";
+  $("zoom-label").textContent = Math.round(zoom * 10) / 10 + "×";
+}
+function setZoom(z) {
+  zoom = Math.max(1, Math.min(4, z));
+  if (zoom < 1.05) { zoom = 1; pxv = pyv = 0; }
+  clampPan(); applyImage();
+}
+$("zoom-btn").onclick = () => setZoom(zoom < 1.5 ? 2 : zoom < 2.5 ? 3 : 1);
+$("vbr").oninput = () => { vbr = +$("vbr").value; store.set("vbr", vbr); applyImage(); };
+$("vct").oninput = () => { vct = +$("vct").value; store.set("vct", vct); applyImage(); };
+$("night-vision").onclick = () => {
+  if (vbr === NV.vbr && vct === NV.vct) { vbr = 100; vct = 100; } else { vbr = NV.vbr; vct = NV.vct; }
+  store.set("vbr", vbr); store.set("vct", vct); applyImage();
+};
+$("img-reset").onclick = () => { vbr = 100; vct = 100; store.set("vbr", vbr); store.set("vct", vct); setZoom(1); };
+// Pincer pour zoomer, glisser pour se déplacer, double toucher pour agrandir
+const ptrs = new Map(); let pinch0 = null, pan0 = null, lastTap = { t: 0, x: 0, y: 0 };
+const stageEl = $("stage");
+stageEl.addEventListener("pointerdown", e => {
+  if (e.target.closest && e.target.closest(".stage-actions, .banners, .placeholder .btn")) return;
+  try { stageEl.setPointerCapture(e.pointerId); } catch {}
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  stageEl.classList.add("dragging");
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: zoom }; pan0 = null; }
+  else if (ptrs.size === 1) pan0 = { x: e.clientX, y: e.clientY, px: pxv, py: pyv };
+});
+stageEl.addEventListener("pointermove", e => {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptrs.size === 2 && pinch0) {
+    const [a, b] = [...ptrs.values()];
+    zoom = Math.max(1, Math.min(4, pinch0.z * (Math.hypot(a.x - b.x, a.y - b.y) / pinch0.d)));
+    if (zoom < 1.05) { pxv = pyv = 0; }
+    clampPan(); applyImage();
+  } else if (ptrs.size === 1 && zoom > 1.01 && pan0) {
+    pxv = pan0.px + (e.clientX - pan0.x); pyv = pan0.py + (e.clientY - pan0.y);
+    clampPan(); applyImage();
+  }
+});
+const endPtr = e => {
+  if (!ptrs.has(e.pointerId)) return;
+  const p = ptrs.get(e.pointerId), moved = pan0 ? Math.hypot(p.x - pan0.x, p.y - pan0.y) : 99;
+  ptrs.delete(e.pointerId);
+  if (ptrs.size < 2) pinch0 = null;
+  if (ptrs.size === 1) { const [q] = [...ptrs.values()]; pan0 = { x: q.x, y: q.y, px: pxv, py: pyv }; }
+  if (ptrs.size === 0) {
+    pan0 = null; stageEl.classList.remove("dragging");
+    if (e.type === "pointerup" && moved < 12) {          // simple toucher : un deuxième toucher rapproché = zoom
+      const now = Date.now();
+      if (now - lastTap.t < 320 && Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < 30) { setZoom(zoom > 1.05 ? 1 : 2); lastTap = { t: 0, x: 0, y: 0 }; }
+      else lastTap = { t: now, x: p.x, y: p.y };
+    }
+  }
+};
+stageEl.addEventListener("pointerup", endPtr); stageEl.addEventListener("pointercancel", endPtr);
+function takePhoto() {
+  if (!(vW > 0)) return;
+  const rot = (baseRot + manualRot) % 360, swap = rot === 90 || rot === 270;
+  const c = document.createElement("canvas"); c.width = swap ? vH : vW; c.height = swap ? vW : vH;
+  const x = c.getContext("2d");
+  x.filter = `brightness(${vbr / 100}) contrast(${vct / 100})`;
+  x.translate(c.width / 2, c.height / 2); x.rotate(rot * Math.PI / 180);
+  x.drawImage($("remote"), -vW / 2, -vH / 2, vW, vH);
+  x.setTransform(1, 0, 0, 1, 0, 0); x.filter = "none";
+  const d = new Date(), label = d.toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  x.font = Math.round(c.height / 28) + "px sans-serif"; x.fillStyle = "rgba(255,255,255,.88)"; x.shadowColor = "#000"; x.shadowBlur = 4;
+  x.fillText(label, 12, c.height - 14);
+  c.toBlob(b => {
+    if (!b) { toast("Photo impossible"); return; }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(b);
+    a.download = "babyphone-" + d.toISOString().slice(0, 19).replace(/[:T]/g, "-") + ".jpg";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast("Photo enregistrée");
+  }, "image/jpeg", 0.92);
+}
+$("snap-btn").onclick = takePhoto;
+applyImage();
+
+/* ---------- Micro de bébé (commandes parent) ---------- */
+let micDeb = null, micEdit = false;
+const micLabel = g => "×" + g.toFixed(1).replace(".", ",");
+function micCmd() {
+  if (!pCode) return;
+  const gain = +$("mic-gain").value / 10, hp = +document.querySelector("input[name=miclow]:checked").value;
+  set(ref(db, `babyphone/${pCode}/cmd/mic`), { gain, hp, n: Date.now() }).catch(() => toast("Réglage refusé : republiez les règles Firebase"));
+  resetCalib(15000);   // le niveau de fond va changer : on recalibre
+}
+function renderMicParent(m) {
+  if (!m || micEdit) return;
+  $("mic-gain").value = Math.round(m.gain * 10); $("mic-gain-val").textContent = micLabel(m.gain);
+  document.querySelectorAll("input[name=miclow]").forEach(r => { r.checked = +r.value === m.hp; });
+  $("mic-info").textContent = micLabel(m.gain) + " · " + (m.hp ? (m.hp === 120 ? "filtre léger" : "filtre fort") : "sans filtre");
+  $("mic-note").textContent = m.fb ? "Le téléphone de bébé envoie le son brut : le réglage du micro n’est pas actif pour l’instant." : "Amplifiez un son très faible ou filtrez un ronronnement. Le seuil de détection se recalibre après chaque changement.";
+}
+$("mic-gain").oninput = () => {
+  micEdit = true; $("mic-gain-val").textContent = micLabel($("mic-gain").value / 10);
+  clearTimeout(micDeb); micDeb = setTimeout(() => { micCmd(); micEdit = false; }, 300);
+};
+document.querySelectorAll("input[name=miclow]").forEach(r => { r.onchange = micCmd; });
 
 /* ---------- Onglets du téléphone des parents, héros et bannière d'alerte ---------- */
 function showTab(name) {
@@ -1904,6 +2146,7 @@ async function parentConnect(first) {
     if (v.beat !== lastBeat) { lastBeat = v.beat; lastBeatAt = Date.now(); }
     batt = v; renderHealth();
     setCamInfo(v.cam);
+    renderMicParent(v.mic);
     const lk = v.ly ? v.ly.s : "";
     if (lk !== lyKey) {
       if (lyKey !== null) resetCalib(15000);
