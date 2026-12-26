@@ -15,9 +15,50 @@
           ".write": "auth != null && (!root.child('babyphone').child($code).child('owner').exists() || root.child('babyphone').child($code).child('owner').val() === auth.uid)",
           ".validate": "newData.isNumber()"
         },
-        "parent": {
-          ".write": "auth != null && root.child('babyphone').child($code).child('created').exists()",
-          ".validate": "newData.isString() && newData.val().length <= 40"
+        "parents": {
+          "$pid": {
+            ".validate": "$pid.matches(/^[a-z0-9]{6,20}$/) && newData.hasChildren(['uid', 't']) && newData.child('uid').val() === auth.uid",
+            ".write": "auth != null && root.child('babyphone').child($code).child('created').exists() && (!data.exists() || data.child('uid').val() === auth.uid || root.child('babyphone').child($code).child('owner').val() === auth.uid)",
+            "uid": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "name": {
+              ".validate": "newData.isString() && newData.val().length <= 20"
+            },
+            "t": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "notes": {
+          "$nid": {
+            ".validate": "$nid.matches(/^[a-z0-9]{6,20}$/) && newData.hasChildren(['t', 'k', 'by'])",
+            ".write": "auth != null && root.child('babyphone').child($code).child('created').exists() && !data.exists()",
+            "t": {
+              ".validate": "newData.isNumber()"
+            },
+            "k": {
+              ".validate": "newData.isString() && newData.val().length <= 12"
+            },
+            "tx": {
+              ".validate": "newData.isString() && newData.val().length <= 120"
+            },
+            "by": {
+              ".validate": "newData.isString() && newData.val().length <= 20"
+            },
+            "sid": {
+              ".validate": "newData.isString() && newData.val().length <= 20"
+            },
+            "at": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
         },
         "status": {
           ".write": "auth != null && root.child('babyphone').child($code).child('owner').val() === auth.uid",

@@ -1,6 +1,6 @@
 // Service worker : met en cache la coquille de l'app (même origine uniquement).
 // Firebase et la connexion WebRTC restent toujours en direct, sans cache.
-const CACHE = "babyphone-v10";
+const CACHE = "babyphone-v11";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "qrcode.js"];
 
 self.addEventListener("install", e => {

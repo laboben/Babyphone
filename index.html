@@ -393,7 +393,7 @@ input.plain:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
       <h3>Connecter les parents</h3>
       <div class="qr-wrap"><canvas id="qr" width="10" height="10" aria-label="QR code de connexion"></canvas></div>
       <div class="code" id="room-code">······</div>
-      <p class="muted small" style="text-align:center">Sur l’autre téléphone, touchez « Scanner le QR code ».</p>
+      <p class="muted small" style="text-align:center">Sur chaque téléphone parent (3 au maximum), touchez « Scanner le QR code ».</p>
       <button class="btn ghost" id="share"><svg class="ic"><use href="#i-share"/></svg><span id="share-label">Envoyer le lien</span></button>
     </div>
     <div class="side">
@@ -406,7 +406,7 @@ input.plain:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
         <div class="meter"><div class="bar" id="baby-bar"></div></div>
         <p class="muted small" id="mic-state"></p>
       </div>
-      <div class="pill ok" id="voice-badge" hidden><span class="dot"></span>Un parent vous parle</div>
+      <div class="pill ok" id="voice-badge" hidden><span class="dot"></span><span id="voice-badge-text">Un parent vous parle</span></div>
       <div class="card">
         <div class="row-between"><h3>Berceuse</h3><span class="muted small" id="ly-state">arrêtée</span></div>
         <p class="muted small">Lancée à distance depuis le téléphone des parents.</p>
@@ -532,6 +532,15 @@ input.plain:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
   </div>
 
   <div class="tab narrow" id="tab-state" hidden>
+    <div class="card" id="parents-card">
+      <div class="row-between"><h3>Parents</h3><span class="muted small" id="parents-count">0 connecté</span></div>
+      <p class="muted small" id="parents-list">—</p>
+      <div>
+        <label class="small muted" for="my-name" style="display:block; margin-bottom:6px">Votre prénom (visible par les autres parents)</label>
+        <input class="plain" type="text" id="my-name" maxlength="20" placeholder="Parent" autocomplete="off">
+      </div>
+      <p class="muted small">Jusqu’à 3 parents peuvent écouter en même temps. Les notes que vous ajoutez au journal sont partagées entre vous. Pour inviter quelqu’un, montrez-lui le QR code du téléphone de bébé.</p>
+    </div>
     <div class="card" id="profile-card">
       <div class="row-between"><h3>Profil</h3><span class="muted small" id="profile-state">personnalisé</span></div>
       <div class="chips" role="radiogroup" aria-label="Profil">
@@ -649,8 +658,8 @@ input.plain:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
     <h3>Vos données</h3>
     <ul>
       <li>Le son et l’image vont d’un téléphone à l’autre, chiffrés, et l’app ne les enregistre pas. Si la liaison directe est impossible, ils passent, toujours chiffrés, par un serveur relais.</li>
-      <li>Firebase sert seulement à mettre les téléphones en relation et à transmettre des commandes et l’état (batterie, berceuse, caméra). Ces informations disparaissent avec la salle.</li>
-      <li>Le journal, les notes et les réglages restent sur chaque téléphone.</li>
+      <li>Firebase sert seulement à mettre les téléphones en relation et à transmettre des commandes, l’état (batterie, berceuse, caméra), les prénoms des parents connectés et les notes que vous partagez. Ces informations disparaissent avec la salle.</li>
+      <li>Le journal et les réglages restent sur chaque téléphone. Les notes que vous ajoutez sont aussi envoyées aux autres parents connectés, qui les copient dans leur journal.</li>
       <li>Pas de compte, pas de publicité. Seule la police de caractères Nunito est chargée depuis Google Fonts.</li>
     </ul>
     <button class="btn line" id="about-wipe">Effacer les données de cet appareil</button>
@@ -712,7 +721,7 @@ input.plain:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
 <script src="qrcode.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getDatabase, ref, set, get, update, push, onValue, onChildAdded, remove, onDisconnect }
+import { getDatabase, ref, set, get, update, push, onValue, onChildAdded, onChildRemoved, onChildChanged, remove, onDisconnect }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
@@ -756,7 +765,7 @@ async function getIce() {
   return list;
 }
 
-const APP_VERSION = "v10";
+const APP_VERSION = "v11";
 const LY_NAMES = { box: "Boîte à musique", white: "Bruit blanc", pink: "Bruit rose", waves: "Vagues", heart: "Cœur" };
 
 const $ = id => document.getElementById(id);
@@ -869,11 +878,12 @@ const extractCode = t => {
 };
 
 /* ---------- Côté bébé ---------- */
-let stream, code, roomRef, bPc = null, bSid = null, bUnsubs = [], stopMeterB;
+let stream, code, roomRef, stopMeterB;
+const MAX_PARENTS = 3, peers = new Map(), waiting = new Map();   // sid → { pc, unsubs, aSender, vTr, talkTrack, name }
 const pairUrl = () => location.origin + location.pathname + "#" + code;
 
 /* ---------- Caméra : activation à distance et détection d'orientation ---------- */
-let camAvail = false, camOn = false, camTrack = null, camFacing = "user", camErr = false, vTr = null;
+let camAvail = false, camOn = false, camTrack = null, camFacing = "user", camErr = false;
 let phys = null, physCand = null, physSince = 0, gl = null, hasMotion = false, camSendT = null;
 const dispAngle = () => (screen.orientation && typeof screen.orientation.angle === "number")
   ? screen.orientation.angle : (typeof window.orientation === "number" ? (window.orientation + 360) % 360 : 0);
@@ -918,7 +928,7 @@ async function camStart() {
     stream.addTrack(camTrack);
     camOn = true; camErr = false;
     $("preview").srcObject = new MediaStream([camTrack]);
-    if (vTr) await vTr.sender.replaceTrack(camTrack);
+    await Promise.all([...peers.values()].map(p => (p.vTr ? p.vTr.sender.replaceTrack(camTrack).catch(() => {}) : null)));
   } catch { camErr = true; }
   renderCamBaby(); sendStatus();
 }
@@ -926,14 +936,14 @@ function camStop() {
   if (!camOn) return;
   if (camTrack) { try { stream.removeTrack(camTrack); } catch {} camTrack.stop(); camTrack = null; }
   camOn = false; camErr = false;
-  if (vTr) vTr.sender.replaceTrack(null).catch(() => {});
+  peers.forEach(p => { if (p.vTr) p.vTr.sender.replaceTrack(null).catch(() => {}); });
   $("preview").srcObject = null;
   renderCamBaby(); sendStatus();
 }
 $("cam-toggle-baby").onclick = () => (camOn ? camStop() : camStart());
 
 /* ---------- Micro : amplification et filtre des graves, réglés à distance ---------- */
-let micRaw = null, micTrack = null, micGain = null, micHp = null, micFallback = false, micBad = 0, micWatch = null, aSender = null;
+let micRaw = null, micTrack = null, micGain = null, micHp = null, micFallback = false, micBad = 0, micWatch = null;
 let micState = store.get("mic", { gain: 1, hp: 0 });
 const micText = m => "×" + m.gain.toFixed(1).replace(".", ",") + " · " + (m.hp ? (m.hp === 120 ? "filtre léger" : "filtre fort") : "sans filtre");
 function renderMicBaby() {
@@ -959,7 +969,7 @@ function buildMic(rawStream) {
     if (actx.state !== "running") { actx.resume().catch(() => {}); micBad++; } else micBad = 0;
     if (micBad >= 3) {
       micFallback = true;
-      if (aSender && micRaw) aSender.replaceTrack(micRaw).catch(() => {});
+      peers.forEach(p => { if (p.aSender && micRaw) p.aSender.replaceTrack(micRaw).catch(() => {}); });
       renderMicBaby(); sendStatus();
     }
   }, 2000);
@@ -1013,10 +1023,10 @@ $("baby-start").onclick = async () => {
     onValue(ref(db, ".info/connected"), s => {
       if (s.val()) claim().then(() => onDisconnect(roomRef).remove()).catch(() => {});
     });
-    onValue(ref(db, "babyphone/" + code + "/parent"), s => {
-      const sid = s.val();
-      if (sid && sid !== bSid) connectParent(sid);
-    });
+    const pref = ref(db, "babyphone/" + code + "/parents");
+    onChildAdded(pref, s => addPeer(s.key, s.val()));
+    onChildChanged(pref, s => { const p = peers.get(s.key); if (p) { p.name = String((s.val() || {}).name || "Parent").slice(0, 20); renderPeers(); sendStatus(); } });
+    onChildRemoved(pref, s => removePeer(s.key));
   } catch {
     stream.getTracks().forEach(t => t.stop());
     $("baby-err").textContent = "Impossible de créer le babyphone. Vérifiez la connexion, l’authentification anonyme et les règles Firebase.";
@@ -1033,7 +1043,7 @@ $("baby-start").onclick = async () => {
   keepAwake();
   startHeartbeat();
   onValue(ref(db, `babyphone/${code}/cmd/ly`), s => { const c = s.val(); if (c) applyLy(c); });
-  onValue(ref(db, `babyphone/${code}/cmd/voice`), s => { const c = s.val(); applyVoice(!!(c && c.on)); });
+  onValue(ref(db, `babyphone/${code}/cmd/voice`), s => applyVoice(s.val()));
   onValue(ref(db, `babyphone/${code}/cmd/cam`), s => { const c = s.val(); if (!c) return; if (c.on) camStart(); else camStop(); });
   onValue(ref(db, `babyphone/${code}/cmd/mic`), s => { const c = s.val(); if (c) applyMic(c); });
   show("baby-live");
@@ -1146,13 +1156,29 @@ function applyLy(c) {
   } else lyStart(c.sound, vol, c.min || 0);
   renderLyBaby(); sendStatus();
 }
-let voiceT = null;
-function applyVoice(on) {
+let voiceT = null, talker = null, talkerName = "";
+function playTalker() {
+  const p = talker && peers.get(talker), el = $("talk-audio");
+  if (p && p.talkTrack) { el.srcObject = new MediaStream([p.talkTrack]); el.play().catch(() => {}); } else el.srcObject = null;
+}
+function applyVoice(c) {
+  const on = !!(c && c.on);
+  const sid = (c && c.sid) || (peers.size === 1 ? [...peers.keys()][0] : null);
+  if (on) {
+    if (talker && talker !== sid && peers.has(talker)) return;          // un autre parent parle déjà
+    talker = sid; talkerName = (c && c.name) || ((peers.get(sid) || {}).name) || "Un parent";
+  } else {
+    if (talker && sid && talker !== sid) return;                         // seul celui qui parle peut couper
+    talker = null;
+  }
+  playTalker();
   clearTimeout(voiceT);
-  $("voice-badge").hidden = !on;
-  Ly.ducked = on;
-  if (Ly.on && Ly.master) Ly.master.gain.setTargetAtTime(Ly.vol * (on ? 0.3 : 1), actx.currentTime, 0.15);
-  if (on) voiceT = setTimeout(() => applyVoice(false), 20000);
+  $("voice-badge").hidden = !talker;
+  $("voice-badge-text").textContent = talkerName + " vous parle";
+  Ly.ducked = !!talker;
+  if (Ly.on && Ly.master) Ly.master.gain.setTargetAtTime(Ly.vol * (talker ? 0.3 : 1), actx.currentTime, 0.15);
+  if (talker) { const cur = talker; voiceT = setTimeout(() => applyVoice({ on: false, sid: cur }), 20000); }
+  sendStatus();
 }
 $("ly-stop").onclick = () => lyStop();
 
@@ -1164,55 +1190,79 @@ async function sendStatus() {
   d.ly = Ly.on ? { s: Ly.sound, v: Math.round(Ly.vol * 100), r: Ly.endAt ? Math.max(0, Math.round((Ly.endAt - Date.now()) / 1000)) : 0 } : null;
   const ts = camTrack ? camTrack.getSettings() : {};
   d.mic = { gain: micState.gain, hp: micState.hp, fb: micFallback };
+  d.ps = [...peers].map(([id, p]) => ({ id, n: p.name, ok: !!(p.pc && p.pc.connectionState === "connected") }));
+  d.w = [...waiting.keys()];
+  d.talk = talker ? { sid: talker, n: talkerName } : null;
   d.cam = { av: camAvail, on: camOn, rot: camRot(), w: ts.width || 0, h: ts.height || 0, err: camErr };
   set(ref(db, `babyphone/${code}/status`), d).catch(() => {});
 }
 function startHeartbeat() { clearInterval(hbTimer); sendStatus(); hbTimer = setInterval(sendStatus, 10000); }
 
-function closeBabyPc() {
-  bUnsubs.forEach(u => u()); bUnsubs = [];
-  if (bPc) { const p = bPc; bPc = null; p.close(); }
+function renderPeers() {
+  const all = [...peers.values()], on = all.filter(p => p.pc && p.pc.connectionState === "connected");
+  if (!all.length) setStatus("baby-status", "baby-status-text", "En attente du téléphone des parents", "");
+  else if (on.length) setStatus("baby-status", "baby-status-text", on.length === 1 ? "Parent connecté : " + on[0].name : on.length + " parents connectés : " + on.map(p => p.name).join(", "), "ok");
+  else if (all.some(p => p.pc && ["new", "connecting"].includes(p.pc.connectionState))) setStatus("baby-status", "baby-status-text", "Connexion au parent…", "");
+  else setStatus("baby-status", "baby-status-text", "Parent déconnecté, en attente…", "bad");
 }
-
-async function connectParent(sid) {
-  closeBabyPc();
-  bSid = sid;
+async function addPeer(sid, info) {
+  if (peers.has(sid) || !stream) return;
+  const name = String((info && info.name) || "Parent").slice(0, 20);
+  if (peers.size >= MAX_PARENTS) { waiting.set(sid, info || {}); sendStatus(); return; }   // salle pleine : le parent le voit dans le statut
+  waiting.delete(sid);
+  const peer = { pc: null, unsubs: [], aSender: null, vTr: null, talkTrack: null, name, lostTimer: null };
+  peers.set(sid, peer);                                // on réserve la place avant d'attendre le serveur de relais
   const ice = await getIce();
-  if (bSid !== sid) return;
+  if (peers.get(sid) !== peer) return;
   const pc = new RTCPeerConnection({ iceServers: ice });
-  bPc = pc;
-  aSender = pc.addTrack(!micFallback && micTrack ? micTrack : stream.getAudioTracks()[0], stream);
+  peer.pc = pc;
+  peer.aSender = pc.addTrack(!micFallback && micTrack ? micTrack : stream.getAudioTracks()[0], stream);
   // Canal vidéo toujours présent si la caméra est utilisée : on peut l'activer ou la couper sans renégocier.
-  vTr = camAvail
+  peer.vTr = camAvail
     ? pc.addTransceiver(camTrack || "video", { direction: "sendonly", streams: [stream], sendEncodings: [{ maxBitrate: 300000 }] })
     : null;
   // Canal « voix des parents » : réception seule côté bébé
   const talkTrBaby = pc.addTransceiver("audio", { direction: "recvonly" });
-  pc.ontrack = e => {
-    if (e.transceiver === talkTrBaby) {
-      $("talk-audio").srcObject = new MediaStream([e.track]);
-      $("talk-audio").play().catch(() => {});
-    }
-  };
+  pc.ontrack = e => { if (e.transceiver === talkTrBaby) { peer.talkTrack = e.track; if (talker === sid) playTalker(); } };
   const base = `babyphone/${code}/s/${sid}`;
   pc.onicecandidate = e => e.candidate && push(ref(db, base + "/babyIce"), e.candidate.toJSON());
   pc.onconnectionstatechange = () => {
-    if (bPc !== pc) return;
+    if (peers.get(sid) !== peer) return;
     const st = pc.connectionState;
-    if (st === "connected") setStatus("baby-status", "baby-status-text", "Parent connecté", "ok");
-    else if (st === "connecting") setStatus("baby-status", "baby-status-text", "Connexion au parent…", "");
-    else if (st === "disconnected" || st === "failed") setStatus("baby-status", "baby-status-text", "Parent déconnecté, en attente…", "bad");
+    clearTimeout(peer.lostTimer);
+    if (st === "disconnected" || st === "failed") {
+      // un parent qui ne revient pas libère sa place (il se reconnecte avec une nouvelle session)
+      peer.lostTimer = setTimeout(() => {
+        if (peers.get(sid) === peer && pc.connectionState !== "connected") { removePeer(sid); remove(ref(db, `babyphone/${code}/parents/${sid}`)).catch(() => {}); }
+      }, 30000);
+    }
+    renderPeers(); sendStatus();
   };
-  bUnsubs.push(onValue(ref(db, base + "/answer"), async s => {
+  peer.unsubs.push(onValue(ref(db, base + "/answer"), async s => {
     const a = s.val();
-    if (!a || pc.remoteDescription || bPc !== pc) return;
+    if (!a || pc.remoteDescription || peers.get(sid) !== peer) return;
     await pc.setRemoteDescription(a); await flushIce(pc);
   }));
-  bUnsubs.push(onChildAdded(ref(db, base + "/parentIce"), s => addIce(pc, s.val())));
+  peer.unsubs.push(onChildAdded(ref(db, base + "/parentIce"), s => addIce(pc, s.val())));
+  renderPeers(); sendStatus();
   const offer = await pc.createOffer();
   await pc.setLocalDescription(offer);
   await set(ref(db, base + "/offer"), { type: offer.type, sdp: offer.sdp });
 }
+function removePeer(sid) {
+  waiting.delete(sid);
+  const p = peers.get(sid);
+  if (!p) { sendStatus(); return; }
+  peers.delete(sid);
+  clearTimeout(p.lostTimer);
+  p.unsubs.forEach(u => u()); try { p.pc && p.pc.close(); } catch {}
+  if (talker === sid) applyVoice({ on: false, sid });
+  remove(ref(db, `babyphone/${code}/s/${sid}`)).catch(() => {});
+  // une place se libère : le premier parent en attente est accepté
+  if (waiting.size && peers.size < MAX_PARENTS) { const [nid, ninfo] = waiting.entries().next().value; addPeer(nid, ninfo); }
+  renderPeers(); sendStatus();
+}
+function closeAllPeers() { [...peers.keys()].forEach(removePeer); }
 
 $("share").onclick = async () => {
   const url = pairUrl();
@@ -1222,7 +1272,7 @@ $("share").onclick = async () => {
 $("go-black").onclick = () => { $("black").hidden = false; };
 $("black").onclick = () => { $("black").hidden = true; };
 $("baby-stop").onclick = async () => {
-  clearInterval(hbTimer); lyStop(true); closeBabyPc(); stopMeterB && stopMeterB();
+  clearInterval(hbTimer); lyStop(true); closeAllPeers(); stopMeterB && stopMeterB();
   camTrack && camTrack.stop();
   stream && stream.getTracks().forEach(t => t.stop());
   releaseAwake();
@@ -1305,7 +1355,7 @@ $("scan-open").onclick = async () => {
 
 /* ---------- Côté parents ---------- */
 let pCode, pPc = null, pSid, pUnsubs = [], stopMeterP, retryTimer, wantParent = false;
-let loudSince = 0, alertUntil = 0, lastBeep = 0, epStart = 0;
+let loudSince = 0, alertUntil = 0, lastBeep = 0, epStart = 0, otherTalkUntil = 0, roomFull = false;
 let baseline = null, secBuf = [], secAcc = 0, secN = 0, supUntil = 0, talkUntil = 0;
 let readyPeak = 0, readyTested = false, readyTimer = null, pBatt = null, lyKey = null;
 let alertOn = false, gNoiseText = "", gSysText = "", sysTop = "", heroKey = "", noticeText = "", noticeUntil = 0;
@@ -1394,7 +1444,7 @@ function onLevel(rms) {
     updateThrInfo();
   }
   drawSpark();
-  const quiet = now < supUntil || now < talkUntil;
+  const quiet = now < supUntil || now < talkUntil || now < otherTalkUntil;
   if (!quiet && rms > thr()) {
     if (!loudSince) loudSince = now;
     if (now - loudSince > 1200) {
@@ -1420,7 +1470,7 @@ function onLevel(rms) {
     $("alert").classList.toggle("l3", lv >= 3);
     gNoiseText = $("alert-text").textContent;
     if (curNoise) { curNoise.lv = Math.max(curNoise.lv, lv); curNoise.pk = Math.max(curNoise.pk, rms); jTouch(curNoise); }
-    if ($("opt-beep").checked && now >= talkUntil) {
+    if ($("opt-beep").checked && now >= talkUntil && now >= otherTalkUntil) {
       const prog = $("opt-prog").checked;
       const every = !prog ? 2500 : lv === 1 ? 1e9 : lv === 2 ? 3000 : 1500;
       if (lastBeep === 0 || now - lastBeep > every) { alarm(prog ? lv : 2); lastBeep = now; }
@@ -1504,7 +1554,7 @@ async function watchdog() {
       } catch {}
       if (audioStallSince && now - audioStallSince > 10000)
         list.push({ k: "audio", sev: 2, t: "Plus de son reçu du téléphone de bébé" });
-    } else {
+    } else if (!roomFull) {
       if (!connLostSince) connLostSince = now;
       if (now - connLostSince > 15000) list.push({ k: "conn", sev: 2, t: "Connexion perdue avec le téléphone de bébé" });
     }
@@ -1621,7 +1671,7 @@ function eventsFor(S) {
   S.ly.forEach(e => out.push({ t: e.t, cls: "c-ly", title: "Berceuse : " + (LY_NAMES[e.s] || e.s), detail: dur(e.d) + (e.o ? " · en cours" : "") }));
   S.talk.forEach(e => out.push({ t: e.t, cls: "c-talk", title: "Vous avez parlé à bébé", detail: dur(e.d) }));
   S.sys.forEach(e => out.push({ t: e.t, cls: "c-sys", title: e.tx || "Incident", detail: e.d >= 1000 ? dur(e.d) + (e.o ? " · en cours" : "") : "" }));
-  S.notes.forEach(e => out.push({ t: e.t, cls: "c-note", title: NOTE_LABELS[e.k] || "Note", detail: e.tx || "", id: e.id }));
+  S.notes.forEach(e => out.push({ t: e.t, cls: "c-note", title: NOTE_LABELS[e.k] || "Note", detail: [e.by, e.tx].filter(Boolean).join(" · "), id: e.id }));
   return out.sort((a, b) => a.t - b.t);
 }
 function timelineHTML(S) {
@@ -1704,7 +1754,11 @@ function mountJournal(el) {
     else if (a === "delnote") {
       const id = b.dataset.id;
       if (jDelId !== id) { jDelId = id; setTimeout(() => { if (jDelId === id) { jDelId = null; renderJournals(); } }, 4000); }
-      else { J.events = J.events.filter(e => e.id !== id); jDelId = null; saveJ(true); }
+      else {
+        J.events = J.events.filter(e => e.id !== id); jDelId = null;
+        const dl = store.get("delnotes", []) || []; dl.push(id); store.set("delnotes", dl.slice(-200));   // une note supprimée ne revient pas depuis la salle
+        saveJ(true);
+      }
     }
     else if (a === "share") {
       const txt = journalText(jSel || ks[0]);
@@ -1744,11 +1798,22 @@ function noteTime() {
   if (d.getTime() > now.getTime() + 60e3) d.setDate(d.getDate() - 1);   // une heure « dans le futur » désigne la veille
   return d.getTime();
 }
+function shareNote(n) {
+  if (wantParent && pCode && pSid) set(ref(db, `babyphone/${pCode}/notes/${n.id}`), { t: n.t, k: n.k, tx: n.tx, by: n.by, sid: pSid, at: Date.now() }).catch(() => {});
+}
+function importNote(id, v) {
+  if (!v || typeof v.t !== "number") return;
+  if (J.events.some(e => e.id === id) || (store.get("delnotes", []) || []).includes(id)) return;
+  J.events.push({ type: "note", t: v.t, d: 0, o: 0, k: v.k || "autre", tx: v.tx || "", id, by: v.by || "" });
+  saveJ(true); renderJournals();
+  if (v.sid !== pSid && v.at && Date.now() - v.at < 20000) toast((v.by || "Un parent") + " : " + (NOTE_LABELS[v.k] || "Note") + (v.tx ? " (" + v.tx + ")" : ""));
+}
 function saveNote() {
   const r = document.querySelector("input[name=notetype]:checked"), tx = $("note-text").value.trim();
   if (!r && !tx) { $("note-err").textContent = "Choisissez un type ou écrivez une précision."; return; }
   const t = noteTime();
-  J.events.push({ type: "note", t, d: 0, o: 0, k: r ? r.value : "autre", tx, id: rand(8, "abcdefghijklmnopqrstuvwxyz0123456789") });
+  const note = { type: "note", t, d: 0, o: 0, k: r ? r.value : "autre", tx, id: rand(8, "abcdefghijklmnopqrstuvwxyz0123456789"), by: myName() };
+  J.events.push(note); shareNote(note);
   saveJ(true); jSel = nightKey(t);
   closeNote(); renderJournals();
   toast("Note ajoutée à " + hm(t));
@@ -1971,6 +2036,7 @@ function updateHero() {
   let kind = "", title, sub = "";
   if (alertOn) { kind = "bad"; title = $("alert-text").textContent; sub = "Bébé fait du bruit"; }
   else if (sysTop) { kind = "warn"; title = sysTop; sub = "Vérifiez le téléphone de bébé"; }
+  else if (roomFull) { kind = "warn"; title = "Salle pleine : 3 parents au maximum"; sub = "En attente qu’un parent se déconnecte"; }
   else if (Date.now() < noticeUntil) { kind = "warn"; title = noticeText; sub = "Le téléphone des parents s’était endormi"; }
   else if (st !== "connected") { kind = "wait"; title = "Connexion en cours…"; }
   else { title = "Tout est calme"; sub = $("last").textContent !== "aucun" ? "Dernier bruit à " + $("last").textContent : "Aucun bruit depuis le début"; }
@@ -1986,6 +2052,7 @@ const talkReset = () => { $("talk").classList.remove("on"); $("talk-label").text
 function releaseTalkMic() { if (talkMic) { talkMic.getTracks().forEach(t => t.stop()); talkMic = null; } }
 async function startTalk() {
   if (!talkTr || !wantParent || talking) return;
+  if (batt && batt.talk && batt.talk.sid !== pSid) { toast((batt.talk.n || "Un parent") + " parle déjà"); return; }
   const tok = ++talkTok;
   talking = true; talkUntil = Infinity;
   $("talk").classList.add("on"); $("talk-label").textContent = "Micro…";
@@ -2002,7 +2069,7 @@ async function startTalk() {
   $("remote").muted = true;
   curTalk = jAdd({ type: "talk", t: Date.now(), d: 0 });
   $("talk-label").textContent = "Parlez… (relâchez pour finir)";
-  set(ref(db, `babyphone/${pCode}/cmd/voice`), { on: true, n: Date.now() }).catch(() => {});
+  set(ref(db, `babyphone/${pCode}/cmd/voice`), { on: true, sid: pSid, name: myName(), n: Date.now() }).catch(() => {});
 }
 function stopTalk() {
   if (!talking) return;
@@ -2012,7 +2079,7 @@ function stopTalk() {
   if (talkTr) talkTr.sender.replaceTrack(null).catch(() => {});
   releaseTalkMic();
   $("remote").muted = !$("opt-listen").checked;
-  set(ref(db, `babyphone/${pCode}/cmd/voice`), { on: false, n: Date.now() }).catch(() => {});
+  set(ref(db, `babyphone/${pCode}/cmd/voice`), { on: false, sid: pSid, name: myName(), n: Date.now() }).catch(() => {});
   talkReset();
 }
 const talkBtn = $("talk");
@@ -2083,7 +2150,10 @@ function cleanupParent(removeData) {
   pUnsubs.forEach(u => u()); pUnsubs = [];
   stopMeterP && stopMeterP(); stopMeterP = null;
   if (pPc) { const p = pPc; pPc = null; p.close(); }
-  if (removeData && pCode && pSid) remove(ref(db, `babyphone/${pCode}/s/${pSid}`)).catch(() => {});
+  if (removeData && pCode && pSid) {
+    remove(ref(db, `babyphone/${pCode}/s/${pSid}`)).catch(() => {});
+    remove(ref(db, `babyphone/${pCode}/parents/${pSid}`)).catch(() => {});
+  }
 }
 
 async function parentConnect(first) {
@@ -2120,7 +2190,7 @@ async function parentConnect(first) {
   pc.onconnectionstatechange = () => {
     if (pPc !== pc) return;
     const st = pc.connectionState;
-    if (st === "connected") { clearTimeout(retryTimer); store.set("pcode", pCode); setStatus("p-status", "p-status-text", "Connecté à bébé", "ok"); }
+    if (st === "connected") { clearTimeout(retryTimer); store.set("pcode", pCode); setStatus("p-status", "p-status-text", connLabel(), "ok"); }
     else if (st === "connecting") setStatus("p-status", "p-status-text", "Connexion…", "");
     else if (st === "disconnected" || st === "failed") {
       setStatus("p-status", "p-status-text", "Connexion perdue, reconnexion…", "bad");
@@ -2145,6 +2215,10 @@ async function parentConnect(first) {
     if (!v) return;
     if (v.beat !== lastBeat) { lastBeat = v.beat; lastBeatAt = Date.now(); }
     batt = v; renderHealth();
+    renderParents(v);
+    const ot = !!(v.talk && v.talk.sid !== pSid);
+    if (ot) otherTalkUntil = Infinity; else if (otherTalkUntil === Infinity) otherTalkUntil = Date.now() + 3500;
+    if (talking && ot) { stopTalk(); toast((v.talk.n || "Un parent") + " parle déjà"); }
     setCamInfo(v.cam);
     renderMicParent(v.mic);
     const lk = v.ly ? v.ly.s : "";
@@ -2156,8 +2230,32 @@ async function parentConnect(first) {
     } else if (curLy) jTouch(curLy);
     renderLyParent();
   }));
-  await set(ref(db, `babyphone/${pCode}/parent`), pSid);
+  pUnsubs.push(onChildAdded(ref(db, `babyphone/${pCode}/notes`), s => importNote(s.key, s.val())));
+  const me = ref(db, `babyphone/${pCode}/parents/${pSid}`);
+  await set(me, { uid: auth.currentUser.uid, name: myName(), t: Date.now() });
+  onDisconnect(me).remove().catch(() => {});
   return true;
+}
+
+/* ---------- Plusieurs parents : prénom, présence ---------- */
+const myName = () => String(store.get("myname", "") || "").trim().slice(0, 20) || "Parent";
+$("my-name").value = store.get("myname", "") || "";
+$("my-name").oninput = () => {
+  store.set("myname", $("my-name").value);
+  if (wantParent && pCode && pSid) update(ref(db, `babyphone/${pCode}/parents/${pSid}`), { name: myName() }).catch(() => {});
+};
+function connLabel() {
+  const n = ((batt && batt.ps) || []).filter(p => p.ok).length;
+  return n > 1 ? "Connecté à bébé · " + n + " parents" : "Connecté à bébé";
+}
+function renderParents(v) {
+  const ps = (v && v.ps) || [], waitingMe = !!(v && v.w && v.w.includes(pSid));
+  roomFull = waitingMe;
+  const names = ps.map(p => (p.id === pSid ? p.n + " (vous)" : p.n) + (p.ok ? "" : " · connexion…"));
+  $("parents-list").textContent = waitingMe ? "Salle pleine : 3 parents au maximum. Vous êtes en attente d’une place." : names.length ? names.join(", ") : "—";
+  $("parents-count").textContent = ps.filter(p => p.ok).length + " connecté" + (ps.filter(p => p.ok).length > 1 ? "s" : "");
+  if (waitingMe) setStatus("p-status", "p-status-text", "Salle pleine, en attente d’une place", "bad");
+  else if (pPc && pPc.connectionState === "connected") setStatus("p-status", "p-status-text", connLabel(), "ok");
 }
 
 function renderLastRoom() {
